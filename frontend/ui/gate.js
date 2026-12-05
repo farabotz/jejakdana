@@ -5,12 +5,14 @@ import { html, mount, toast } from "./components.js";
 /**
  * @returns {boolean} true jika halaman boleh dirender; false jika sudah menampilkan pesan penjaga.
  */
-export function gate(ctx, { title, allowed, needText }) {
+export function gate(ctx, { title, allowed, needText, target }) {
   const w = ctx.wallet;
+  const box = target || ctx.main;
+  const head = (t) => (target ? html`<h2>${t}</h2>` : html`<h1>${t}</h1>`);
   if (!w.account) {
     mount(
-      ctx.main,
-      html`<h1>${title}</h1>
+      box,
+      html`${head(title)}
         <div class="state state-empty">
           <p class="state-title">Hubungkan wallet untuk membuka panel ini</p>
           <p>${needText}</p>
@@ -19,7 +21,7 @@ export function gate(ctx, { title, allowed, needText }) {
             : html`<p>MetaMask belum terpasang di browser ini. <a href="https://metamask.io/download/" target="_blank" rel="noopener">Pasang MetaMask</a>, lalu muat ulang halaman.</p>`}
         </div>`
     );
-    ctx.main.querySelector("[data-gate=connect]")?.addEventListener("click", async () => {
+    box.querySelector("[data-gate=connect]")?.addEventListener("click", async () => {
       try {
         await connectWallet();
         if (isWrongNetwork()) await switchNetwork();
@@ -31,21 +33,21 @@ export function gate(ctx, { title, allowed, needText }) {
   }
   if (isWrongNetwork()) {
     mount(
-      ctx.main,
-      html`<h1>${title}</h1>
+      box,
+      html`${head(title)}
         <div class="state state-error" role="alert">
           <p class="state-title">MetaMask terhubung ke jaringan lain</p>
           <p>Aplikasi ini memakai ${getConfig().networkLabel} (chainId ${getConfig().chainId}).</p>
           <button class="btn" type="button" data-gate="switch">Pindah ke ${getConfig().networkLabel}</button>
         </div>`
     );
-    ctx.main.querySelector("[data-gate=switch]").addEventListener("click", () => switchNetwork().catch((e) => toast(explainError(e), "error")));
+    box.querySelector("[data-gate=switch]").addEventListener("click", () => switchNetwork().catch((e) => toast(explainError(e), "error")));
     return false;
   }
   if (!allowed) {
     mount(
-      ctx.main,
-      html`<h1>${title}</h1>
+      box,
+      html`${head(title)}
         <div class="state state-empty">
           <p class="state-title">Wallet ini tidak punya akses ke panel ini</p>
           <p>${needText}</p>

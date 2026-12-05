@@ -25,4 +25,17 @@ module.exports = async () => {
   const run = (cmd) => execSync(cmd, { cwd: ROOT, stdio: "pipe", shell: true }).toString();
   run("npx hardhat run scripts/deploy.js --network localhost");
   run("npx hardhat run scripts/seed.js --network localhost");
+
+  // Akun panel uji: admin = akun Hardhat #0 (pemilik contract), pengelola = akun #2 (pengelola Kalteng dan Sumsel).
+  const bcrypt = require("bcryptjs");
+  const { ACCOUNTS, account } = require("./accounts");
+  const dataDir = path.join(ROOT, ".data-test");
+  fs.rmSync(dataDir, { recursive: true, force: true });
+  fs.mkdirSync(path.join(dataDir, "auth"), { recursive: true });
+  const now = new Date().toISOString();
+  const users = Object.values(ACCOUNTS).map((a) => ({
+    email: a.email, role: a.role, wallet: account(a.wallet), status: "active", createdAt: now, tokenVersion: 0,
+    passwordHash: bcrypt.hashSync(a.password, 8),
+  }));
+  fs.writeFileSync(path.join(dataDir, "auth", "users.json"), JSON.stringify({ users }, null, 2));
 };

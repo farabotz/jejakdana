@@ -24,6 +24,8 @@ import * as about from "./ui/about.js";
 import * as admin from "./ui/admin.js";
 import * as manager from "./ui/manager.js";
 import * as recipientPanel from "./ui/recipient-panel.js";
+import * as loginPage from "./ui/login.js";
+import { getSession } from "./session.js";
 
 const routes = [
   { re: /^\/$/, page: home, nav: "/" },
@@ -31,6 +33,7 @@ const routes = [
   { re: /^\/penerima$/, page: recipients, nav: "/penerima" },
   { re: /^\/lacak(?:\/(0x[0-9a-fA-F]{40}))?$/, page: track, nav: "/lacak" },
   { re: /^\/tentang$/, page: about, nav: "/tentang" },
+  { re: /^\/(admin|pengelola)\/masuk$/, page: loginPage, nav: null },
   { re: /^\/admin$/, page: admin, nav: "/admin" },
   { re: /^\/pengelola$/, page: manager, nav: "/pengelola" },
   { re: /^\/penerima-saya$/, page: recipientPanel, nav: "/penerima-saya" },
@@ -74,6 +77,7 @@ async function render({ focus = true } = {}) {
     isCurrent: () => id === state.renderId,
     rerender: () => render({ focus: false }),
     refreshRoles,
+    sessionChanged: () => refreshSessionNav(),
   };
   mount(page, loadingState("halaman"));
   try {
@@ -133,12 +137,20 @@ function markActiveNav(nav) {
   }
 }
 
+// Panel admin dan pengelola muncul di navigasi berdasarkan akun yang masuk (email + password), bukan wallet.
+// Panel penerima tetap berdasarkan wallet, karena penerima mengonfirmasi langsung dari wallet-nya.
+async function refreshSessionNav() {
+  state.session = await getSession({ force: true });
+  renderRoleNav();
+}
+
 function renderRoleNav() {
   const ul = document.getElementById("nav-roles");
   const r = state.roles;
+  const u = state.session?.user;
   const items = [];
-  if (r?.isAdmin) items.push(html`<li><a href="#/admin">Panel admin</a></li>`);
-  if (r?.managed?.length) items.push(html`<li><a href="#/pengelola">Panel pengelola</a></li>`);
+  if (u?.role === "admin") items.push(html`<li><a href="#/admin">Panel admin</a></li>`);
+  if (u?.role === "pengelola") items.push(html`<li><a href="#/pengelola">Panel pengelola</a></li>`);
   if (r?.isRecipient) items.push(html`<li><a href="#/penerima-saya">Panel penerima</a></li>`);
   mount(ul, html`${items}`);
   ul.hidden = items.length === 0;
@@ -233,6 +245,7 @@ function renderFooter() {
         ${url ? html`<a class="mono" href="${url}#code" target="_blank" rel="noopener">${cfg.address}</a>` : html`<span class="mono">${cfg.address}</span>`}</p>
       <p>${cfg.chainId === 11155111 ? "Memakai ETH uji Sepolia, tidak bernilai uang." : "Jaringan uji lokal Hardhat, data hilang saat node dimatikan."}
         <a href="#/tentang">Cara kerja dan batasan</a> · <a href="index.html">Halaman awal</a></p>
+      <p>Untuk tim: <a href="#/admin/masuk">Masuk admin</a> · <a href="#/pengelola/masuk">Masuk pengelola</a>. Donasi tidak perlu login.</p>
       <p>Proyek kuliah CTJ483 Pengembangan Aplikasi Blockchain, Kelompok 4, Telkom University Kampus Jakarta.</p>`
   );
 }
@@ -283,6 +296,7 @@ async function boot() {
   }
 
   await restoreWallet();
+  refreshSessionNav();
   state.booted = true;
   window.addEventListener("hashchange", () => render());
   await render({ focus: false });

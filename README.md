@@ -62,12 +62,22 @@ Terminal 2:
 npm run deploy:local   # deploy + tulis frontend/config.js
 npm run seed:local     # 3 kampanye, 5 penerima, donasi, penyaluran, konfirmasi
 npm run check:local    # memastikan data on-chain sama dengan data seed
-npm run serve          # http://127.0.0.1:5173
+npm run serve          # http://127.0.0.1:5173 (frontend + API panel, data API di .data/)
 ```
 
 Buka `http://127.0.0.1:5173` untuk halaman awal; aplikasinya di `/app.html`. Mode publik langsung menampilkan data tanpa MetaMask. Cara impor akun demo dan skenario lengkap ada di [docs/PANDUAN_DEMO.md](docs/PANDUAN_DEMO.md).
 
 > Data Hardhat lokal hilang setiap kali `npm run node` dihentikan. Jalankan lagi `deploy:local` dan `seed:local` setelah restart.
+
+## Login panel admin dan pengelola
+
+Donasi dan semua halaman publik tidak perlu login. Hanya Panel admin dan Panel pengelola yang memakai email dan password, dengan dua pintu masuk terpisah: `app.html#/admin/masuk` dan `app.html#/pengelola/masuk`.
+
+- **Akun admin pertama** dibuat di halaman masuk admin oleh wallet pemilik contract (tanda tangan pesan di MetaMask, gratis, bukan transaksi). Setelah ada admin, pintu ini tertutup.
+- **Akun pengelola** didaftarkan admin (email + wallet). Pengelola mengaktifkannya sendiri dengan tanda tangan dari wallet itu, jadi admin tidak pernah tahu password-nya. Lupa password diatur ulang dengan cara yang sama.
+- **Otorisasi:** pengelola hanya bisa mengelola kampanye yang di contract tercatat dengan wallet tertautnya. Transaksi on-chain (buat kampanye, verifikasi penerima, penyaluran) tetap ditandatangani wallet di MetaMask, jadi contract tetap penjaga terakhir.
+- **Foto lokasi:** admin (semua kampanye) dan pengelola (kampanye miliknya) bisa mengunggah foto JPEG/PNG/WebP. Foto diperkecil dan disimpan ulang di browser sehingga metadata EXIF, termasuk GPS, terbuang. Foto tampil di halaman kampanye beserta sidik jari SHA-256-nya. Foto disimpan di luar blockchain.
+- **Server:** Vercel Functions di `frontend/api/` dengan penyimpanan Vercel Blob privat. Password di-hash bcrypt, sesi berupa JWT di cookie HttpOnly + SameSite=Strict (8 jam), percobaan login gagal dikunci 15 menit setelah 5 kali. Variabel lingkungan: `AUTH_SECRET` dan `BLOB_READ_WRITE_TOKEN`.
 
 ## Pengujian
 

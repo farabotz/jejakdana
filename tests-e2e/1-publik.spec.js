@@ -88,9 +88,12 @@ test.describe("mode publik tanpa MetaMask", () => {
     await expect(page.getByText("Mil terakhir terjadi di luar blockchain.")).toBeVisible();
   });
 
-  test("panel admin tanpa wallet meminta koneksi", async ({ page }) => {
+  test("panel admin tanpa login diarahkan ke halaman masuk admin", async ({ page }) => {
     await page.goto("/app.html#/admin");
-    await expect(page.getByText("Hubungkan wallet untuk membuka panel ini")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Masuk panel admin");
+    await expect(page).toHaveURL(/#\/admin\/masuk$/);
+    await page.goto("/app.html#/pengelola");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Masuk panel pengelola");
   });
 
   test("HP 375px: tidak ada overflow horizontal dan menu bisa dibuka/ditutup", async ({ page }) => {

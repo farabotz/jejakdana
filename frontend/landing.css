@@ -282,8 +282,7 @@ html.is-scrolly .lp-progress span.is-on {
   border-color: var(--signal);
 }
 /* Keterangan adegan (zona bencana yang sedang dilihat) dan tombol suara */
-.lp-zone,
-.lp-sound {
+.lp-zone {
   display: none;
 }
 html.is-scrolly.zone-on .lp-zone {
@@ -314,48 +313,6 @@ html.is-scrolly.zone-on .lp-zone {
 .lp-zone-note {
   font-size: 0.9rem;
   color: var(--on-dark);
-}
-html.is-scrolly .lp-sound:not([hidden]) {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  position: absolute;
-  right: 20px;
-  top: 20px;
-  min-height: 44px;
-  padding: 0 16px;
-  font: inherit;
-  font-weight: 700;
-  color: #fff;
-  background: rgba(10, 11, 9, 0.72);
-  border: 2px solid #8f928b;
-  border-radius: var(--r-control);
-}
-.lp-sound::before {
-  content: "";
-  width: 0;
-  height: 0;
-  margin-right: 6px;
-  border-style: solid;
-  border-width: 6px 0 6px 9px;
-  border-color: transparent transparent transparent currentColor;
-}
-.lp-sound[aria-pressed="true"] {
-  background: var(--signal) !important;
-  border-color: var(--signal) !important;
-  color: var(--ink) !important;
-}
-.lp-sound[aria-pressed="true"]::before {
-  width: 10px;
-  height: 10px;
-  border: 0;
-  background: currentColor;
-}
-.lp-sound:hover {
-  border-color: #fff !important;
-}
-.lp-sound:disabled {
-  opacity: 0.6;
 }
 
 html.is-scrolly .lp-scroll-hint {
@@ -883,11 +840,6 @@ html.is-scrolly .lp-beat-0.is-active ~ .lp-scroll-hint {
   }
   .lp-zone-note {
     display: none;
-  }
-  html.is-scrolly .lp-sound:not([hidden]) {
-    right: 12px;
-    top: 12px;
-    padding: 0 12px;
   }
   html.is-scrolly .lp-progress,
   html.is-scrolly .lp-scroll-hint {

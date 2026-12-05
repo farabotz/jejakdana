@@ -18,6 +18,7 @@ module.exports = defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     { command: "npx hardhat node", port: 8545, reuseExistingServer: true, timeout: 120_000 },
-    { command: "npx http-server frontend -p 5173 -c-1 --silent", port: 5173, reuseExistingServer: true, timeout: 60_000 },
+    // Server lokal yang melayani frontend dan menjalankan API (login panel, foto) dengan data di .data-test/
+    { command: "node scripts/dev-server.mjs 5173", port: 5173, reuseExistingServer: false, timeout: 60_000, env: { JD_DATA_DIR: ".data-test" } },
   ],
 });

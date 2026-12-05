@@ -1,5 +1,6 @@
 // Detail kampanye: statistik, diagram aliran, form donasi, timeline penyaluran, verifikasi bukti, tabel donasi.
 import { ethers } from "ethers";
+import { renderGallery } from "./photos.js";
 import { sendTx, explainError, getConfig } from "../chain.js";
 import {
   loadCampaign,
@@ -92,6 +93,11 @@ export async function render(ctx) {
           </section>`
         : ""}
 
+      <section class="gallery-block" aria-labelledby="photos-heading">
+        <h2 id="photos-heading">Foto lokasi</h2>
+        <div id="photo-gallery"></div>
+      </section>
+
       <dl class="stat-row" aria-label="Statistik kampanye">
         <div class="stat stat-in"><dt>Terkumpul</dt><dd class="num" data-testid="stat-donated">${fmtEth(campaign.totalDonated)}</dd></div>
         <div class="stat stat-out"><dt>Tersalurkan</dt><dd class="num" data-testid="stat-disbursed">${fmtEth(campaign.totalDisbursed)}</dd></div>
@@ -135,6 +141,7 @@ export async function render(ctx) {
   );
 
   bindDonate(ctx, campaign);
+  renderGallery(ctx.main.querySelector("#photo-gallery"), campaign.id, ctx.isCurrent);
   bindVerify(ctx, disbursements);
   fillTxLinks(ctx, id, donations, disbursements);
 }

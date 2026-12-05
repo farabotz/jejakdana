@@ -1,56 +1,72 @@
-// Panel pengelola: menyalurkan dana kampanye ke penerima terverifikasi dengan tujuan dan bukti.
+// Panel pengelola: wajib masuk dengan akun pengelola (email + password). Kampanye yang dikelola dibaca dari contract
+// berdasarkan wallet yang tertaut ke akun. Penyaluran dana tetap ditandatangani wallet itu di MetaMask.
+// Foto lokasi bisa diunggah tanpa MetaMask, hanya untuk kampanye milik pengelola ini.
 import { ethers } from "ethers";
-import { loadRecipients, loadCampaignDisbursements } from "../data.js";
+import { loadRecipients, loadCampaignDisbursements, loadCampaigns } from "../data.js";
 import { html, mount, fmtEth, fmtDay, roleLabel, hashFile, hashUrl, emptyState, confirmBadge } from "./components.js";
 import { parseEthInput } from "./campaign.js";
 import { gate, runTx, fail } from "./gate.js";
+import { requireSession, panelHead, bindLogout } from "./panel.js";
+import { photoPanel, bindPhotoPanel } from "./photos.js";
+import { sameAddress } from "../session.js";
 
 export async function render(ctx) {
-  const ok = gate(ctx, {
-    title: "Panel pengelola",
-    allowed: ctx.roles?.managed?.length > 0,
-    needText: "Panel ini untuk pengelola kampanye yang ditunjuk admin. Wallet ini belum menjadi pengelola kampanye mana pun.",
-  });
-  if (!ok) return;
-
-  const managed = ctx.roles.managed;
-  const recipients = (await loadRecipients()).filter((r) => r.verified);
+  const me = await requireSession(ctx, "pengelola", "Panel pengelola");
+  if (!me) return;
+  const [campaigns, allRecipients] = await Promise.all([loadCampaigns(), loadRecipients()]);
   if (!ctx.isCurrent()) return;
+  const managed = campaigns.filter((c) => sameAddress(c.manager, me.wallet));
+  const recipients = allRecipients.filter((r) => r.verified);
 
   mount(
     ctx.main,
     html`
-      <header class="page-head">
-        <h1>Panel pengelola</h1>
-        <p class="lede">Salurkan dana kampanye ke penerima terverifikasi. Setiap penyaluran wajib punya tujuan, link bukti, dan hash file bukti.</p>
-      </header>
+      ${panelHead(me, "Panel pengelola", "Salurkan dana kampanye ke penerima terverifikasi dan unggah foto lokasi. Setiap penyaluran wajib punya tujuan, link bukti, dan hash file bukti.")}
 
       <div class="panel-grid">
-        <section class="panel" aria-labelledby="disburse-title">
-          <h2 id="disburse-title">Salurkan dana</h2>
-          ${recipients.length === 0
-            ? emptyState("Belum ada penerima terverifikasi", "Minta admin mendaftarkan penerima terlebih dulu. Dana hanya bisa dikirim ke penerima terverifikasi.")
-            : disburseForm(managed, recipients)}
-        </section>
-
         <section class="panel" aria-labelledby="managed-title">
           <h2 id="managed-title">Kampanye yang Anda kelola</h2>
-          <ul class="plain-list managed-list">
-            ${managed.map(
-              (c) => html`<li>
-                <a href="#/kampanye/${c.id}">${c.title}</a>
-                <span class="cell-sub">Sisa <strong class="num">${fmtEth(c.totalDonated - c.totalDisbursed)}</strong> dari ${fmtEth(c.totalDonated)} · ${c.open ? "menerima donasi" : "donasi ditutup"}</span>
-              </li>`
-            )}
-          </ul>
+          ${managed.length
+            ? html`<ul class="plain-list managed-list">
+                ${managed.map(
+                  (c) => html`<li>
+                    <a href="#/kampanye/${c.id}">${c.title}</a>
+                    <span class="cell-sub">Sisa <strong class="num">${fmtEth(c.totalDonated - c.totalDisbursed)}</strong> dari ${fmtEth(c.totalDonated)} · ${c.open ? "menerima donasi" : "donasi ditutup"}</span>
+                  </li>`
+                )}
+              </ul>`
+            : emptyState("Belum ada kampanye", `Wallet ${me.wallet} belum ditunjuk sebagai pengelola kampanye mana pun. Minta admin menunjuk wallet ini di Panel admin.`)}
           <div id="recent"></div>
         </section>
+        ${photoPanel(managed)}
       </div>
+      <div id="onchain-zone" class="onchain-zone"></div>
     `
   );
+  bindLogout(ctx);
+  bindPhotoPanel(ctx);
+  if (managed.length) showRecent(ctx, managed);
+  if (!managed.length) return;
 
+  const zone = ctx.main.querySelector("#onchain-zone");
+  const ok = gate(ctx, {
+    title: "Salurkan dana",
+    target: zone,
+    allowed: sameAddress(ctx.wallet.account, me.wallet),
+    needText: `Penyaluran dana ditandatangani di MetaMask dengan wallet tertaut akun ini: ${me.wallet}.`,
+  });
+  if (!ok) return;
+
+  mount(
+    zone,
+    html`<section class="panel" aria-labelledby="disburse-title">
+      <h2 id="disburse-title">Salurkan dana</h2>
+      ${recipients.length === 0
+        ? emptyState("Belum ada penerima terverifikasi", "Minta admin mendaftarkan penerima terlebih dulu. Dana hanya bisa dikirim ke penerima terverifikasi.")
+        : disburseForm(managed, recipients)}
+    </section>`
+  );
   if (recipients.length) bindForm(ctx, managed);
-  showRecent(ctx, managed);
 }
 
 function disburseForm(managed, recipients) {

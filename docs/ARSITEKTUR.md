@@ -23,6 +23,14 @@ JejakDana tidak punya server backend. Smart contract adalah logika sekaligus "da
 
 Validasi ditegakkan dengan modifier (`onlyOwner`, `campaignExists`, `nonReentrant`) dan pemeriksaan `if (...) revert CustomError(...)`, padanan `require` dengan pesan yang lebih hemat gas dan bisa diterjemahkan frontend.
 
+### Akun panel (off-chain)
+
+| Akun | Cara dibuat | Boleh |
+|---|---|---|
+| Admin | Halaman masuk admin, tanda tangan wallet pemilik contract (sekali, saat belum ada admin) | Mengelola akun pengelola, mengunggah foto ke semua kampanye. Transaksi admin tetap lewat wallet pemilik contract. |
+| Pengelola | Didaftarkan admin (email + wallet), diaktifkan sendiri dengan tanda tangan wallet itu | Mengunggah foto ke kampanye yang `manager`-nya sama dengan wallet tertaut. Penyaluran tetap lewat wallet itu. |
+| Donatur dan publik | Tidak perlu akun | Donasi lewat MetaMask, membaca semua data. |
+
 ## Data on-chain
 
 ```

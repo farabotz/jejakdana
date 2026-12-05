@@ -62,7 +62,12 @@ const test = base.extend({
   page: async ({ page }, use) => {
     await routeEthers(page);
     const errors = [];
-    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    // Penolakan login/otorisasi (401/403) sengaja diuji; browser mencatatnya sebagai error jaringan.
+    page.on("console", (m) => {
+      if (m.type() !== "error") return;
+      if (/Failed to load resource: the server responded with a status of 40[13]/.test(m.text()) && /\/api\//.test(m.location()?.url || "")) return;
+      errors.push(m.text());
+    });
     page.on("pageerror", (e) => errors.push(e.message));
     await use(page);
     expect(errors, "tidak boleh ada error di console").toEqual([]);
@@ -83,4 +88,20 @@ function chainAs(index) {
   return provider.getSigner(index).then((s) => new ethers.Contract(cfg.address, cfg.abi, s));
 }
 
-module.exports = { test, expect, account, eth, expected, data, BUKTI, asWallet, chainAs };
+const { ACCOUNTS } = require("./accounts");
+
+/** Masuk lewat halaman masuk panel (email + password). */
+async function loginAs(page, key) {
+  const a = ACCOUNTS[key];
+  await page.goto(`/app.html#/${a.role}/masuk`);
+  const form = page.locator("#login-form");
+  await form.getByLabel("Email").fill(a.email);
+  await form.getByLabel("Password").fill(a.password);
+  await form.getByRole("button", { name: /Masuk ke panel/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(a.role === "admin" ? "Panel admin" : "Panel pengelola");
+}
+
+// PNG 8x8 yang valid, untuk uji unggah foto.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGM4EaWBFTEMLQkAZKhSgU2VHoYAAAAASUVORK5CYII=", "base64");
+
+module.exports = { test, expect, account, eth, expected, data, BUKTI, asWallet, chainAs, loginAs, ACCOUNTS, PNG };

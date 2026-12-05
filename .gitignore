@@ -27,3 +27,7 @@ Thumbs.db
 
 # Deployment lokal bersifat sementara (hilang saat node restart). deployments/sepolia.json tetap di-commit.
 deployments/localhost.json
+
+# data lokal API (akun dan foto saat pengembangan)
+.data/
+.data-test/

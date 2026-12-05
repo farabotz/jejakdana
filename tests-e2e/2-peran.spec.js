@@ -1,6 +1,6 @@
 // Alur lengkap 4 peran dengan wallet tiruan (pengganti MetaMask untuk otomasi):
 // admin daftarkan penerima -> donatur donasi -> pengelola salurkan + bukti -> penerima konfirmasi -> publik verifikasi bukti.
-const { test, expect, account, asWallet, BUKTI, chainAs } = require("./helpers");
+const { test, expect, account, asWallet, BUKTI, chainAs, loginAs, ACCOUNTS, PNG } = require("./helpers");
 
 test.describe.configure({ mode: "serial" });
 
@@ -8,17 +8,30 @@ const NEW_RECIPIENT = 13; // akun Hardhat #13
 const NEW_DONOR = 14; // akun Hardhat #14
 const KALTENG_MANAGER = 2;
 
-test("admin: non-admin ditolak, admin mendaftarkan penerima baru", async ({ browser }) => {
+test("login panel: password salah ditolak, akun pengelola tidak bisa masuk panel admin", async ({ page }) => {
+  await page.goto("/app.html#/admin/masuk");
+  const form = page.locator("#login-form");
+  await form.getByLabel("Email").fill(ACCOUNTS.admin.email);
+  await form.getByLabel("Password").fill("password-salah-sekali");
+  await form.getByRole("button", { name: "Masuk ke panel admin" }).click();
+  await expect(form.locator(".form-status")).toContainText("Email atau password salah");
+  await form.getByLabel("Email").fill(ACCOUNTS.kalteng.email);
+  await form.getByLabel("Password").fill(ACCOUNTS.kalteng.password);
+  await form.getByRole("button", { name: "Masuk ke panel admin" }).click();
+  await expect(form.locator(".form-status")).toContainText("Email atau password salah");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Masuk panel admin");
+});
+
+test("admin: wallet lain tidak bisa transaksi, admin mendaftarkan penerima baru", async ({ browser }) => {
   const stranger = await browser.newPage();
   await asWallet(stranger, NEW_DONOR);
-  await stranger.goto("/app.html#/admin");
+  await loginAs(stranger, "admin");
   await expect(stranger.getByText("Wallet ini tidak punya akses ke panel ini")).toBeVisible();
   await stranger.close();
 
   const page = await browser.newPage();
   await asWallet(page, 0);
-  await page.goto("/app.html#/admin");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Panel admin");
+  await loginAs(page, "admin");
   await expect(page.getByRole("link", { name: "Panel admin" })).toBeVisible();
 
   const form = page.locator("#recipient-form");
@@ -56,8 +69,7 @@ test("donatur: validasi nominal, lalu donasi 0,5 ETH ke Kalteng", async ({ brows
 test("pengelola: nominal melebihi sisa ditolak, penyaluran dengan bukti berhasil", async ({ browser }) => {
   const page = await browser.newPage();
   await asWallet(page, KALTENG_MANAGER);
-  await page.goto("/app.html#/pengelola");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Panel pengelola");
+  await loginAs(page, "kalteng");
 
   const form = page.locator("#disburse-form");
   await form.getByLabel("Kampanye").selectOption("1");
@@ -75,7 +87,7 @@ test("pengelola: nominal melebihi sisa ditolak, penyaluran dengan bukti berhasil
   await form.getByLabel(/File bukti/).setInputFiles(BUKTI("sewa-pompa-pemadaman-kalteng.txt"));
   await expect(form.locator("#d-hash")).toContainText("keccak256");
   await form.getByRole("button", { name: "Salurkan dana" }).click();
-  await expect(page.locator(".toast-ok")).toContainText("0,3 ETH disalurkan");
+  await expect(page.locator(".toast-ok", { hasText: "0,3 ETH disalurkan" })).toBeVisible();
   await page.close();
 });
 
@@ -118,7 +130,7 @@ test("error: transaksi yang ditolak di wallet tampil sebagai pesan jelas", async
 test("error: custom error contract diterjemahkan (penerima dicabut saat form terbuka)", async ({ browser }) => {
   const page = await browser.newPage();
   await asWallet(page, KALTENG_MANAGER);
-  await page.goto("/app.html#/pengelola");
+  await loginAs(page, "kalteng");
   const form = page.locator("#disburse-form");
   await form.getByLabel("Kampanye").selectOption("1");
   await form.getByLabel("Penerima terverifikasi").selectOption(account(NEW_RECIPIENT));
@@ -133,5 +145,62 @@ test("error: custom error contract diterjemahkan (penerima dicabut saat form ter
   await form.getByLabel(/File bukti/).setInputFiles(BUKTI("sewa-pompa-pemadaman-kalteng.txt"));
   await form.getByRole("button", { name: "Salurkan dana" }).click();
   await expect(form.locator(".form-status")).toHaveText("Alamat penerima belum diverifikasi admin, atau verifikasinya sudah dicabut.");
+  await page.close();
+});
+
+test("pengelola: unggah foto lokasi tanpa MetaMask, foto tampil di halaman kampanye publik", async ({ browser }) => {
+  const page = await browser.newPage();
+  await loginAs(page, "kalteng");
+  const form = page.locator("#photo-form");
+  await expect(form.getByLabel("Kampanye").locator("option")).toHaveCount(4);
+  await form.getByLabel("Kampanye").selectOption("1");
+  await form.getByRole("button", { name: "Unggah foto" }).click();
+  await expect(form.locator(".form-status")).toHaveText("Pilih file foto.");
+  await form.getByLabel(/File foto/).setInputFiles({ name: "lokasi.png", mimeType: "image/png", buffer: PNG });
+  await form.getByLabel("Keterangan").fill("Pembasahan lahan gambut di Desa Garantung");
+  await form.getByLabel(/Lokasi/).fill("Pulang Pisau");
+  await form.getByRole("button", { name: "Unggah foto" }).click();
+  await expect(form.locator(".form-status")).toHaveText("Foto terunggah dan tampil di halaman kampanye.");
+  await page.close();
+
+  const pub = await browser.newPage();
+  await pub.goto("/app.html#/kampanye/1");
+  const fig = pub.locator(".photo-grid .photo").first();
+  await expect(fig).toContainText("Pembasahan lahan gambut di Desa Garantung");
+  await expect(fig).toContainText("Pulang Pisau");
+  await expect(fig.locator("img")).toHaveJSProperty("complete", true);
+  await pub.goto("/app.html#/kampanye/0");
+  await expect(pub.getByText("Belum ada foto lokasi")).toBeVisible();
+  await pub.close();
+});
+
+test("admin mendaftarkan akun pengelola, pengelola mengaktifkannya dengan tanda tangan wallet", async ({ browser }) => {
+  const NEW_MANAGER = 15;
+  const admin = await browser.newPage();
+  await loginAs(admin, "admin");
+  const af = admin.locator("#account-form");
+  await af.getByLabel("Email pengelola").fill("baru@uji.local");
+  await af.getByLabel("Wallet pengelola").fill(account(NEW_MANAGER));
+  await af.getByRole("button", { name: "Daftarkan akun pengelola" }).click();
+  await expect(admin.locator(".account-list")).toContainText("baru@uji.local");
+  await expect(admin.locator(".account-list")).toContainText("Menunggu aktivasi");
+  await admin.close();
+
+  const page = await browser.newPage();
+  await asWallet(page, NEW_MANAGER);
+  await page.goto("/app.html#/pengelola/masuk");
+  const cf = page.locator("#claim-form");
+  await cf.getByLabel("Email").fill("baru@uji.local");
+  await cf.getByLabel("Password baru", { exact: true }).fill("pendek");
+  await cf.getByLabel("Ulangi password baru").fill("pendek");
+  await cf.getByRole("button", { name: /Tanda tangani/ }).click();
+  await expect(cf.locator(".form-status")).toContainText("minimal 10 karakter");
+  await cf.getByLabel("Password baru", { exact: true }).fill("password-baru-123");
+  await cf.getByLabel("Ulangi password baru").fill("password-baru-123");
+  await cf.getByRole("button", { name: /Tanda tangani/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Panel pengelola");
+  await expect(page.getByText("belum ditunjuk sebagai pengelola kampanye mana pun")).toBeVisible();
+  await page.getByRole("button", { name: "Keluar" }).click();
+  await expect(page).toHaveURL(/#\/$/);
   await page.close();
 });

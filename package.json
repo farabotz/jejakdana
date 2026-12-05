@@ -16,16 +16,19 @@
     "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
     "verify:sepolia": "hardhat run scripts/verify.js --network sepolia",
     "seed:sepolia": "hardhat run scripts/seed-sepolia.js --network sepolia",
-    "serve": "http-server frontend -p 5173 -c-1 --silent",
+    "serve": "node scripts/dev-server.mjs 5173",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "6.1.2",
     "@openzeppelin/contracts": "5.6.1",
     "@playwright/test": "1.65.2",
+    "@vercel/blob": "^2.9.0",
+    "bcryptjs": "^3.0.3",
     "dotenv": "18.0.10",
     "ethers": "6.17.0",
     "hardhat": "2.30.0",
-    "http-server": "14.1.1"
+    "http-server": "14.1.1",
+    "jose": "^6.3.0"
   }
 }

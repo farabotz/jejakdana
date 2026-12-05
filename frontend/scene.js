@@ -8,8 +8,13 @@
 //   Jejak oranye satu-satunya garis bersih di adegan, jadi mata mengikutinya.
 // - Semua geometri dibuat dari kode, tanpa aset unduhan. three.js di-host sendiri.
 // - Gerak berhenti bila tab tersembunyi, adegan keluar layar, atau pengguna meminta gerak dikurangi.
-// - Suara mati secara default dan baru menyala lewat tombol (audio.js).
+// - Suara hidup selama adegan terlihat dan memudar saat pengunjung masuk ke bagian teks (audio.js).
+// - Bloom (pendar cahaya) hanya di layar lebar; di HP dimatikan agar ringan.
 import * as THREE from "three";
+import { EffectComposer } from "./vendor/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "./vendor/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "./vendor/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "./vendor/jsm/postprocessing/OutputPass.js";
 import { createSoundscape } from "./audio.js";
 
 const root = document.documentElement;
@@ -20,7 +25,7 @@ const beats = [...document.querySelectorAll("[data-beat]")];
 const dots = [...document.querySelectorAll(".lp-progress span")];
 const zoneName = document.querySelector(".lp-zone-name");
 const zoneNote = document.querySelector(".lp-zone-note");
-const soundBtn = document.querySelector(".lp-sound");
+const soundHint = null; // tanpa petunjuk visual: suara nyala diam-diam pada interaksi pertama
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const small = matchMedia("(max-width: 760px)").matches;
@@ -48,6 +53,10 @@ function boot() {
   root.classList.add(scrolly ? "is-scrolly" : "is-static");
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.25 : 1.6));
   renderer.setClearColor(0x0b0c0a, 1);
+  const useBloom = !small;
+  // Warna di shader buatan sendiri ditulis dalam ruang sRGB. Saat bloom aktif, gambar dirender ke target linear
+  // lalu dikonversi oleh OutputPass, jadi warna itu perlu dilinearkan dulu agar tidak pucat.
+  const LIN = useBloom ? "gl_FragColor.rgb = pow(max(gl_FragColor.rgb, 0.0), vec3(2.2));" : "";
 
   const FOG = new THREE.Color(0x1f1610);
   const FOG_D = small ? 0.0056 : 0.0046;
@@ -179,12 +188,12 @@ function boot() {
   scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
 
   // ---------- cahaya ----------
-  const ambient = new THREE.AmbientLight(0x8a6a5c, 1.45);
+  const ambient = new THREE.AmbientLight(0x8a6a5c, 1.6);
   scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xff9a60, 1.4);
   sun.position.set(-80, 60, 40);
   scene.add(sun);
-  scene.add(new THREE.HemisphereLight(0x5a6c8a, 0x20140c, 0.9));
+  scene.add(new THREE.HemisphereLight(0x5a6c8a, 0x20140c, 1.05));
 
   // ---------- langit ----------
   const sky = new THREE.Mesh(
@@ -197,9 +206,10 @@ function boot() {
         uFire: { value: new THREE.Vector3(-1, 0.05, 0.05).normalize() },
         uLava: { value: new THREE.Vector3(-0.15, 0.12, -1).normalize() },
         uDawn: { value: 0 },
+        uFlash: { value: 0 },
       },
       vertexShader: "varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-      fragmentShader: `varying vec3 vDir; uniform vec3 uFire; uniform vec3 uLava; uniform float uDawn;
+      fragmentShader: `varying vec3 vDir; uniform vec3 uFire; uniform vec3 uLava; uniform float uDawn; uniform float uFlash;
         void main(){
           vec3 d = normalize(vDir);
           float h = clamp(d.y, 0.0, 1.0);
@@ -210,7 +220,8 @@ function boot() {
           c += vec3(1.0, 0.22, 0.05) * pow(l, 30.0) * 0.6;
           float e = max(dot(d, vec3(1.0, 0.05, 0.05)), 0.0);
           c += vec3(1.0, 0.66, 0.34) * (pow(e, 10.0) * 0.8 + pow(e, 2.5) * 0.18) * (1.0 - h * 0.8) * uDawn;
-          gl_FragColor = vec4(c, 1.0);
+          c += vec3(0.55, 0.6, 0.75) * uFlash * (0.4 + 0.6 * h);
+          gl_FragColor = vec4(c, 1.0); ${LIN}
         }`,
     })
   );
@@ -221,18 +232,23 @@ function boot() {
     uTime: { value: 0 },
     uWaveZ: { value: 160 },
     uWaveAmp: { value: 0 },
+    uDraw: { value: 0 },
+    uBreak: { value: 0 },
     uFogColor: { value: FOG },
     uFogD: { value: FOG_D },
   };
   const WAVE_GLSL = `
-    uniform float uTime; uniform float uWaveZ; uniform float uWaveAmp;
+    uniform float uTime; uniform float uWaveZ; uniform float uWaveAmp; uniform float uDraw; uniform float uBreak;
     float swell(vec2 p){ return 0.28*sin(p.x*0.15+uTime*1.1)+0.2*sin(p.y*0.22-uTime*1.4)+0.1*sin((p.x+p.y)*0.4+uTime*2.0); }
+    // Muka gelombang curam di sisi pantai, punggung landai di sisi laut. Sebelum gelombang tiba, air di teluk surut.
     float tsunami(vec2 p, out float crest){
       float bay = exp(-pow((p.x-62.0)/30.0, 2.0));
-      float front = exp(-pow((p.y-uWaveZ)/5.0, 2.0));
-      float trail = smoothstep(uWaveZ, uWaveZ+10.0, p.y) * (1.0 - smoothstep(uWaveZ+10.0, uWaveZ+38.0, p.y)) * 0.32;
-      crest = front * bay;
-      return uWaveAmp * bay * (front + trail);
+      float dz = p.y - uWaveZ;
+      float front = dz < 0.0 ? exp(-pow(dz/2.6, 2.0)) : exp(-pow(dz/7.5, 2.0));
+      float trail = smoothstep(uWaveZ, uWaveZ+10.0, p.y) * (1.0 - smoothstep(uWaveZ+10.0, uWaveZ+40.0, p.y)) * 0.34;
+      float draw = uDraw * bay * smoothstep(uWaveZ - 3.0, uWaveZ - 14.0, p.y) * 2.6;
+      crest = exp(-pow(dz/3.0, 2.0)) * bay;
+      return uWaveAmp * bay * (front + trail) - draw;
     }`;
   const water = new THREE.Mesh(
     new THREE.PlaneGeometry(700, 420, small ? 140 : 220, small ? 90 : 140).rotateX(-Math.PI / 2).translate(0, 0, 60),
@@ -264,9 +280,10 @@ function boot() {
           c += vec3(0.25, 0.12, 0.07) * fres;
           vec3 r = reflect(-v, n);
           c += vec3(1.0, 0.4, 0.15) * pow(max(dot(r, normalize(vec3(-1.0, 0.25, 0.1))), 0.0), 24.0) * 0.7;
-          c = mix(c, vec3(0.92, 0.95, 0.93), smoothstep(0.35, 0.85, vCrest));
+          c = mix(c, vec3(0.12, 0.34, 0.36), clamp(vH * 0.08, 0.0, 0.6));
+          c = mix(c, vec3(0.92, 0.95, 0.93), smoothstep(0.3, 0.8, vCrest));
           float fog = 1.0 - exp(-uFogD * uFogD * vFogDepth * vFogDepth);
-          gl_FragColor = vec4(mix(c, uFogColor, fog), 1.0);
+          gl_FragColor = vec4(mix(c, uFogColor, fog), 1.0); ${LIN}
         }`,
     })
   );
@@ -296,23 +313,40 @@ function boot() {
           p.z += uWaveZ - 1.5;
           float crest;
           float t = tsunami(p.xz, crest);
-          p.y = swell(p.xz) + t + 0.4 + fract(aSeed * 7.0 + uTime * 0.8) * 1.8;
+          float life = fract(aSeed * 7.0 + uTime * 0.8);
+          p.y = swell(p.xz) + t + 0.4 + life * 1.8 + uBreak * (2.0 + 10.0 * aSeed) * fract(aSeed * 13.0 + uTime * 1.4);
+          p.z -= uBreak * 6.0 * fract(aSeed * 13.0 + uTime * 1.4);
           p.x += sin(uTime * 2.0 + aSeed * 40.0) * 0.6;
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
           gl_Position = projectionMatrix * mv;
           gl_PointSize = (2.0 + 3.0 * aSeed) * uPx * (120.0 / -mv.z);
-          vA = crest * clamp(uWaveAmp / 5.0, 0.0, 1.0);
+          vA = max(crest * clamp(uWaveAmp / 5.0, 0.0, 1.0), uBreak * exp(-pow((p.x-62.0)/24.0, 2.0)) * (1.0 - fract(aSeed * 13.0 + uTime * 1.4)));
         }`,
-      fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(0.95, 0.97, 0.96, smoothstep(0.5, 0.1, d) * vA * 0.9); }`,
+      fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(0.95, 0.97, 0.96, smoothstep(0.5, 0.1, d) * vA * 0.9); ${LIN} }`,
     })
   );
   foam.frustumCulled = false;
   scene.add(foam);
 
   // genangan banjir setelah gelombang pecah di teluk
+  const floodU = { uTime: waterU.uTime, uOpacity: { value: 0 } };
   const flood = new THREE.Mesh(
-    new THREE.PlaneGeometry(60, 34).rotateX(-Math.PI / 2),
-    new THREE.MeshLambertMaterial({ color: 0x4a6a6a, transparent: true, opacity: 0, depthWrite: false })
+    new THREE.PlaneGeometry(64, 36, 64, 36).rotateX(-Math.PI / 2),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: floodU,
+      vertexShader: `uniform float uTime; varying vec2 vXZ;
+        void main(){ vec3 p = position; p.y += 0.12 * sin(p.x * 0.6 + uTime * 2.2) * sin(p.z * 0.7 - uTime * 1.7); vXZ = p.xz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+      fragmentShader: `uniform float uTime; uniform float uOpacity; varying vec2 vXZ;
+        void main(){
+          float r = 0.5 + 0.5 * sin(vXZ.x * 1.3 + uTime * 3.0) * sin(vXZ.y * 1.1 - uTime * 2.4);
+          vec3 c = mix(vec3(0.24, 0.27, 0.2), vec3(0.36, 0.42, 0.36), r);
+          float edge = smoothstep(32.0, 24.0, abs(vXZ.x)) * smoothstep(18.0, 12.0, abs(vXZ.y));
+          gl_FragColor = vec4(c, uOpacity * edge); ${LIN}
+        }`,
+    })
   );
   flood.position.set(62, 0, 4);
   scene.add(flood);
@@ -470,6 +504,7 @@ function boot() {
 
   // partikel bertenaga GPU: posisi awal + seed, gerak dihitung di shader
   const pixel = renderer.getPixelRatio();
+  const particleSets = []; // untuk mengurangi jumlah partikel saat kualitas diturunkan
   const mkPoints = ({ count, place, power = () => 1, vs, fs, blending = THREE.AdditiveBlending, uniforms = {} }) => {
     const g = new THREE.BufferGeometry();
     const p = new Float32Array(count * 3);
@@ -490,10 +525,11 @@ function boot() {
     const pts = new THREE.Points(g, m);
     pts.frustumCulled = false;
     scene.add(pts);
+    particleSets.push({ obj: pts, count });
     return pts;
   };
   const head = `attribute float aSeed; attribute float aPower; uniform float uTime; uniform float uPx; varying float vLife; varying float vA;`;
-  const roundFS = (body) => `varying float vLife; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; ${body} }`;
+  const roundFS = (body) => `varying float vLife; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; ${body} ${LIN} }`;
   const onLand = (x0, x1, z0, z1) => () => {
     for (let k = 0; k < 20; k++) {
       const x = x0 + rnd() * (x1 - x0);
@@ -577,7 +613,8 @@ function boot() {
     }
   }
   const bldMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ flatShading: true }), blds.length);
-  blds.forEach((b, i) => bldMesh.setColorAt(i, tmp.set(b.collapsed ? 0x5a544c : 0x9a948a).lerp(C(0xc4bcae), rnd() * 0.6)));
+  const wallPalette = [0xd8d2c4, 0xc9cfd2, 0xe0d4a8, 0xb9c8b4, 0xd6b8a0, 0xeae6dc];
+  blds.forEach((b, i) => bldMesh.setColorAt(i, b.collapsed ? tmp.set(0x5e574e) : tmp.set(wallPalette[Math.floor(rnd() * wallPalette.length)])));
   const placeBuildings = (q, t) => {
     blds.forEach((b, i) => {
       const j = q * (b.collapsed ? 0.5 : 1);
@@ -655,6 +692,7 @@ function boot() {
   }
 
   // ---------- tanah longsor ----------
+  const slideU = { value: 0 };
   const slidePoint = (s, lat, out) => {
     const x = SLIDE_A.x + (SLIDE_B.x - SLIDE_A.x) * s;
     const z = SLIDE_A.y + (SLIDE_B.y - SLIDE_A.y) * s;
@@ -689,15 +727,16 @@ function boot() {
       return [p.x, p.y, p.z];
     },
     blending: THREE.NormalBlending,
-    vs: `${head} void main(){
+    uniforms: { uSlide: slideU },
+    vs: `${head} uniform float uSlide; void main(){
       float life = fract(uTime * (0.12 + aSeed * 0.1) + aSeed * 3.0);
       vec3 p = position;
       p.y += 0.5 + life * (6.0 + 6.0 * aSeed);
       p.x += life * 4.0;
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
       gl_Position = projectionMatrix * mv;
-      gl_PointSize = min((14.0 + 30.0 * life) * uPx * (90.0 / -mv.z), 110.0 * uPx);
-      vLife = life; vA = (1.0 - life) * smoothstep(0.0, 0.2, life);
+      gl_PointSize = min((14.0 + 30.0 * life) * (1.0 + uSlide) * uPx * (90.0 / -mv.z), 160.0 * uPx);
+      vLife = life; vA = (1.0 - life) * smoothstep(0.0, 0.2, life) * (0.45 + 0.9 * uSlide);
     }`,
     fs: roundFS(`gl_FragColor = vec4(0.45, 0.35, 0.25, smoothstep(0.5, 0.0, d) * vA * 0.4);`),
   });
@@ -753,6 +792,139 @@ function boot() {
     }`,
     fs: roundFS(`gl_FragColor = vec4(mix(vec3(1.0, 0.85, 0.4), vec3(1.0, 0.25, 0.05), vLife), smoothstep(0.5, 0.1, d) * vA);`),
   });
+
+  // ---------- peristiwa tambahan ----------
+  // Gempa: dua gelombang kejut melingkar di tanah dan puing yang jatuh dari gedung saat guncangan.
+  const rings = [0, 1].map(() => {
+    const r = new THREE.Mesh(
+      new THREE.RingGeometry(0.9, 1, 72).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xffc890, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })
+    );
+    r.position.set(TOWN.x, heightAt(TOWN.x, TOWN.z) + 0.35, TOWN.z);
+    scene.add(r);
+    return r;
+  });
+  const standing = blds.filter((b) => !b.collapsed);
+  const debN = small ? 40 : 90;
+  const debris = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0x8c857a, flatShading: true }), debN);
+  const debInfo = Array.from({ length: debN }, () => {
+    const b = standing[Math.floor(rnd() * standing.length)];
+    return {
+      x: b.x + (rnd() - 0.5) * b.w, z: b.z + (rnd() - 0.5) * b.d, top: b.y + b.h * (0.55 + rnd() * 0.45), ground: b.y + 0.15,
+      delay: rnd() * 1.4, vx: (rnd() - 0.5) * 2.4, vz: (rnd() - 0.5) * 2.4, s: 0.18 + rnd() * 0.4,
+      ax: new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(),
+    };
+  });
+  scene.add(debris);
+
+  // Longsor: hujan deras di atas bukit dan petir yang menyambar puncaknya.
+  const rainN = small ? 700 : 1600;
+  const rainPos = new Float32Array(rainN * 6);
+  const rainSeed = new Float32Array(rainN * 2);
+  const rainEnd = new Float32Array(rainN * 2);
+  for (let i = 0; i < rainN; i++) {
+    const x = -18 + rnd() * 44;
+    const z = -36 + rnd() * 52;
+    const sd = rnd();
+    for (let k = 0; k < 2; k++) {
+      rainPos.set([x, 0, z], (i * 2 + k) * 3);
+      rainSeed[i * 2 + k] = sd;
+      rainEnd[i * 2 + k] = k;
+    }
+  }
+  const rainGeo = new THREE.BufferGeometry();
+  rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
+  rainGeo.setAttribute("aSeed", new THREE.BufferAttribute(rainSeed, 1));
+  rainGeo.setAttribute("aEnd", new THREE.BufferAttribute(rainEnd, 1));
+  const rainU = { value: 0.6 };
+  const rain = new THREE.LineSegments(
+    rainGeo,
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { uTime: { value: 0 }, uRain: rainU },
+      vertexShader: `attribute float aSeed; attribute float aEnd; uniform float uTime;
+        void main(){ vec3 p = position; float life = fract(uTime * (0.9 + aSeed * 0.5) + aSeed * 17.0);
+          p.y = 40.0 - life * 44.0 + aEnd * 1.6; p.x += life * 4.0 + aEnd * 0.25;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+      fragmentShader: `uniform float uRain; void main(){ gl_FragColor = vec4(0.72, 0.8, 0.9, 0.22 * uRain); ${LIN} }`,
+    })
+  );
+  rain.frustumCulled = false;
+  scene.add(rain);
+  particleSets.push({ obj: rain, count: rainN * 2 });
+  const boltMat = new THREE.MeshBasicMaterial({ color: 0xeef3ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const bolt = new THREE.Mesh(new THREE.BufferGeometry(), boltMat);
+  scene.add(bolt);
+  const flashLight = new THREE.PointLight(0xc8d8ff, 0, 90, 1.6);
+  flashLight.position.set(HILL.x, heightAt(HILL.x, HILL.z) + 30, HILL.z);
+  scene.add(flashLight);
+  let nextStrike = 3.5;
+  let strikeT = -10;
+  const strike = (t) => {
+    const top = new THREE.Vector3(HILL.x + (rnd() - 0.5) * 30, 90, HILL.z + (rnd() - 0.5) * 24);
+    const end = new THREE.Vector3(HILL.x + (rnd() - 0.5) * 6, heightAt(HILL.x, HILL.z) + 0.5, HILL.z + (rnd() - 0.5) * 6);
+    const path = new THREE.CurvePath();
+    let prev = top;
+    for (let i = 1; i <= 16; i++) {
+      const p = top.clone().lerp(end, i / 16);
+      if (i < 16) {
+        p.x += (rnd() - 0.5) * 6;
+        p.z += (rnd() - 0.5) * 6;
+      }
+      path.add(new THREE.LineCurve3(prev, p));
+      prev = p;
+    }
+    bolt.geometry.dispose();
+    bolt.geometry = new THREE.TubeGeometry(path, 64, 0.3, 4, false);
+    strikeT = t;
+    nextStrike = t + 6 + rnd() * 7;
+  };
+
+  // Gunung api: aliran lava menuruni alur lereng (titik bercahaya, posisi diikat ke permukaan lereng).
+  const lavaN = small ? 160 : 380;
+  const lavaPos = new Float32Array(lavaN * 3);
+  const lavaInfo = Array.from({ length: lavaN }, () => ({ k: Math.floor(rnd() * 7), seed: rnd(), sp: 0.035 + rnd() * 0.03, jit: (rnd() - 0.5) * 0.06 }));
+  const lavaGeo = new THREE.BufferGeometry();
+  lavaGeo.setAttribute("position", new THREE.BufferAttribute(lavaPos, 3));
+  const lava = new THREE.Points(
+    lavaGeo,
+    new THREE.PointsMaterial({ map: glowTex, color: 0xff6a1a, size: 2.6, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  lava.frustumCulled = false;
+  scene.add(lava);
+
+  // Tsunami: perahu nelayan terangkat gelombang. Tinggi air dihitung dengan rumus yang sama dengan shader laut.
+  const waveH = (x, z) => {
+    const t = waterU.uTime.value;
+    const sw = 0.28 * Math.sin(x * 0.15 + t * 1.1) + 0.2 * Math.sin(z * 0.22 - t * 1.4) + 0.1 * Math.sin((x + z) * 0.4 + t * 2.0);
+    const bay = Math.exp(-(((x - 62) / 30) ** 2));
+    const dz = z - waterU.uWaveZ.value;
+    const front = dz < 0 ? Math.exp(-((dz / 2.6) ** 2)) : Math.exp(-((dz / 7.5) ** 2));
+    const wz = waterU.uWaveZ.value;
+    const trail = smooth(wz, wz + 10, z) * (1 - smooth(wz + 10, wz + 40, z)) * 0.34;
+    const draw = waterU.uDraw.value * bay * smooth(wz - 3, wz - 14, z) * 2.6;
+    return sw + waterU.uWaveAmp.value * bay * (front + trail) - draw;
+  };
+  const boatHull = new THREE.MeshLambertMaterial({ color: 0x8a4a2a, flatShading: true });
+  const boatCabin = new THREE.MeshLambertMaterial({ color: 0xe6e0d0, flatShading: true });
+  const boats = [[54, 26], [61, 31], [68, 24], [72, 34], [57, 37]].map(([x, z], i) => {
+    const g = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.55, 3), boatHull);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.9), boatCabin);
+    cabin.position.set(0, 0.55, -0.3);
+    g.add(hull, cabin);
+    g.position.set(x, 0, z);
+    g.rotation.y = i * 0.9;
+    scene.add(g);
+    return { g, x, z, ph: i * 1.7 };
+  });
+
+  // Banjir: puing kayu mengapung di genangan setelah gelombang masuk.
+  const floatN = 18;
+  const floaters = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 0.18, 0.4), new THREE.MeshLambertMaterial({ color: 0x5a4430, flatShading: true }), floatN);
+  const floatInfo = Array.from({ length: floatN }, () => ({ x: 46 + rnd() * 32, z: -4 + rnd() * 16, ry: rnd() * 6, ph: rnd() * 6 }));
+  scene.add(floaters);
 
   // ---------- posko penyaluran ----------
   const poskoLamps = [];
@@ -826,26 +998,66 @@ function boot() {
     if (zoneNote) zoneNote.textContent = ZONES[i].note;
   };
 
-  if (soundBtn) {
-    soundBtn.hidden = !scrolly;
-    soundBtn.addEventListener("click", async () => {
-      const on = !sound.enabled;
-      try {
-        await sound.setEnabled(on);
-      } catch {
-        soundBtn.textContent = "Suara tidak didukung";
-        soundBtn.disabled = true;
-        return;
+  // Suara hidup secara default. Browser menahannya sampai interaksi pertama, jadi dicoba sekarang dan pada
+  // klik, ketukan, atau tombol keyboard pertama. Tombol M membisukan dan menyalakan lagi (cadangan aksesibilitas).
+  const unlockEvents = ["pointerdown", "keydown", "touchend", "click"];
+  const refreshHint = () => {
+    if (soundHint) soundHint.hidden = !scrolly || sound.running || sound.muted || !visible;
+  };
+  const unlock = () => {
+    sound.start();
+    refreshHint();
+    if (sound.running) unlockEvents.forEach((ev) => removeEventListener(ev, unlock, true));
+  };
+  if (scrolly) {
+    sound.start();
+    sound.onState(() => {
+      refreshHint();
+      if (sound.running) unlockEvents.forEach((ev) => removeEventListener(ev, unlock, true));
+    });
+    unlockEvents.forEach((ev) => addEventListener(ev, unlock, { capture: true, passive: true }));
+    addEventListener("keydown", (ev) => {
+      if ((ev.key === "m" || ev.key === "M") && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) {
+        sound.toggleMute();
+        refreshHint();
       }
-      soundBtn.setAttribute("aria-pressed", String(on));
-      soundBtn.querySelector(".lp-sound-state").textContent = on ? "nyala" : "mati";
     });
   }
+
+  let composer = null;
+  let bloomPass = null;
+  const basePR = renderer.getPixelRatio();
+  if (useBloom) {
+    composer = new EffectComposer(renderer);
+    composer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
+    composer.addPass(new RenderPass(scene, camera));
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.75, 0.55, 0.58);
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+  }
+  // Kualitas adaptif: bila perangkat lambat, resolusi dan bloom diturunkan bertahap agar animasi tetap jalan
+  // dan halaman (data blockchain, tombol) tetap responsif.
+  const QUALITY = [
+    { pr: basePR, bloom: true, particles: 1 },
+    { pr: Math.min(basePR, 1), bloom: false, particles: 0.6 },
+    { pr: 0.7, bloom: false, particles: 0.25 },
+    { pr: 0.45, bloom: false, particles: 0.08 },
+  ];
+  let quality = 0;
+  const applyQuality = () => {
+    const q = QUALITY[quality];
+    renderer.setPixelRatio(q.pr);
+    if (composer) composer.setPixelRatio(Math.min(q.pr, 1.25));
+    if (bloomPass) bloomPass.enabled = q.bloom;
+    for (const p of particleSets) p.obj.geometry.setDrawRange(0, Math.max(2, Math.floor((p.count * q.particles) / 2) * 2));
+    resize();
+  };
 
   const resize = () => {
     const w = stage.clientWidth;
     const h = stage.clientHeight;
     renderer.setSize(w, h, false);
+    if (composer) composer.setSize(w, h);
     camera.aspect = w / h;
     camera.fov = w / h < 0.8 ? 66 : 50;
     camera.updateProjectionMatrix();
@@ -859,9 +1071,14 @@ function boot() {
     visible = en.isIntersecting;
     if (visible && !document.hidden) sound.resume();
     else sound.pause();
+    refreshHint();
   }).observe(stage);
 
   let progress = 0;
+  let slideClock = 0;
+  let lastQuakeCycle = -1;
+  let lastWaveCycle = -1;
+  let waveBroke = false;
   const zoneW = (c, r) => Math.exp(-((camLook.distanceTo(c) / r) ** 2));
 
   let lastT = 0;
@@ -882,11 +1099,48 @@ function boot() {
     const ct = Math.min(1, (i0 + fr) / 5);
     camCurve.getPoint(ct, camPos);
     lookCurve.getPoint(ct, camLook);
+    // kamera melayang pelan di sekitar titik bidik agar adegan tidak terasa diam
+    const drift = Math.sin(t * 0.13) * 0.07;
+    v3.copy(camPos).sub(camLook).applyAxisAngle(THREE.Object3D.DEFAULT_UP, drift);
+    camPos.copy(camLook).add(v3);
+    camPos.y += Math.sin(t * 0.21) * 0.6;
+    const wQuake = zoneW(TOWN, 40);
+    const wSlide = zoneW(new THREE.Vector3(6, 6, 6), 36);
+    const wOcean = zoneW(BAY, 48);
 
     // peristiwa: guncangan gempa (siklus 7 dtk) dan tsunami (siklus 16 dtk)
     const qp = (t % 7) / 7;
     const quake = qp < 0.32 ? Math.sin((qp / 0.32) * Math.PI) ** 1.3 : 0;
     quakeU.value = quake;
+    const qCycle = Math.floor(t / 7);
+    if (qCycle !== lastQuakeCycle) {
+      lastQuakeCycle = qCycle;
+      sound.crash(0.25 + 0.75 * wQuake);
+    }
+    rings.forEach((r, k) => {
+      const kk = (qp - k * 0.07) / 0.3;
+      const on = kk > 0 && kk < 1;
+      r.visible = on;
+      if (on) {
+        r.scale.setScalar(2 + kk * 46);
+        r.material.opacity = (1 - kk) * 0.75;
+      }
+    });
+    for (let k = 0; k < debN; k++) {
+      const d = debInfo[k];
+      const age = qp * 7 - d.delay;
+      if (age < 0 || qp > 0.97) {
+        m4.makeScale(0.0001, 0.0001, 0.0001);
+      } else {
+        const fall = Math.min(age, Math.sqrt((2 * (d.top - d.ground)) / 9.8));
+        const y = Math.max(d.ground, d.top - 4.9 * age * age);
+        const shrink = 1 - smooth(0.85, 0.97, qp);
+        q4.setFromAxisAngle(d.ax, fall * 6);
+        m4.compose(v3.set(d.x + d.vx * fall, y, d.z + d.vz * fall), q4, sc.setScalar(d.s * shrink));
+      }
+      debris.setMatrixAt(k, m4);
+    }
+    debris.instanceMatrix.needsUpdate = true;
     const tp = (t % 16) / 16;
     let waveZ = 160;
     let amp = 0;
@@ -904,11 +1158,37 @@ function boot() {
     waterU.uTime.value = t;
     waterU.uWaveZ.value = waveZ;
     waterU.uWaveAmp.value = amp;
+    waterU.uDraw.value = tp < 0.72 ? smooth(0.38, 0.62, tp) : Math.max(0, 1 - (tp - 0.72) / 0.03);
+    waterU.uBreak.value = tp >= 0.72 && tp < 0.88 ? Math.sin(((tp - 0.72) / 0.16) * Math.PI) : 0;
+    const wCycle = Math.floor(t / 16);
+    if (wCycle !== lastWaveCycle) {
+      lastWaveCycle = wCycle;
+      waveBroke = false;
+    }
+    if (!waveBroke && tp >= 0.72) {
+      waveBroke = true;
+      sound.splash(0.2 + 0.8 * wOcean);
+    }
     flood.position.y = -0.4 + floodLv * 2.6;
-    flood.material.opacity = 0.75 * smooth(0, 0.15, floodLv);
+    floodU.uOpacity.value = 0.85 * smooth(0, 0.15, floodLv);
     flood.visible = floodLv > 0.005;
+    for (const b of boats) {
+      const h = waveH(b.x, b.z);
+      const slope = (waveH(b.x, b.z + 1) - waveH(b.x, b.z - 1)) / 2;
+      b.g.position.y = h + 0.15;
+      b.g.rotation.x = Math.atan(slope) * 0.9;
+      b.g.rotation.z = Math.sin(t * 1.3 + b.ph) * 0.08;
+    }
+    for (let k = 0; k < floatN; k++) {
+      const f = floatInfo[k];
+      const show = floodLv > 0.08 ? 1 : 0.0001;
+      eul.set(Math.sin(t * 1.7 + f.ph) * 0.15, f.ry + t * 0.1, 0);
+      q4.setFromEuler(eul);
+      m4.compose(v3.set(f.x + Math.sin(t * 0.4 + f.ph) * 1.5, flood.position.y + 0.12, f.z), q4, sc.setScalar(show));
+      floaters.setMatrixAt(k, m4);
+    }
+    floaters.instanceMatrix.needsUpdate = true;
 
-    const wQuake = zoneW(TOWN, 40);
     // guncangan kamera saat kota diguncang dan kamera dekat
     const shake = quake * (0.25 + 0.75 * wQuake) * 0.45;
     camPos.x += Math.sin(t * 47) * shake + pointer.x * 2;
@@ -954,10 +1234,25 @@ function boot() {
     crackGlowMat.opacity = 0.25 + 0.75 * quake;
     windows.material.opacity = 0.9 - 0.6 * quake * (0.5 + 0.5 * Math.sin(t * 60));
 
-    // longsor
+    // longsor: longsoran besar tiap 11 detik, hujan, petir
+    const sp = (t % 11) / 11;
+    const slideEv = sp < 0.4 ? Math.sin((sp / 0.4) * Math.PI) : 0;
+    slideU.value = slideEv;
+    rainU.value = 0.55 + 0.45 * slideEv;
+    slideClock += dt * (0.6 + 2.6 * slideEv);
+    if (scrolly && t > nextStrike) {
+      strike(t);
+      sound.thunder(0.25 + 0.75 * wSlide);
+    }
+    const fk = t - strikeT;
+    const flash = fk < 0 || fk > 0.4 ? 0 : fk < 0.06 ? 1 : fk < 0.11 ? 0.25 : fk < 0.17 ? 0.9 : Math.max(0, 1 - (fk - 0.17) / 0.23);
+    boltMat.opacity = flash;
+    bolt.visible = flash > 0.01;
+    flashLight.intensity = flash * 700;
+    sky.material.uniforms.uFlash.value = flash * 0.35;
     for (let k = 0; k < rockN; k++) {
       const r = rockInfo[k];
-      const s = (t * r.sp + r.seed) % 1;
+      const s = (slideClock * r.sp + r.seed) % 1;
       slidePoint(s, r.lat * (1.2 + 3.4 * s), v3);
       const size = r.s * smooth(0, 0.06, s) * smooth(1, 0.86, s);
       v3.y += size * 0.8 + Math.abs(Math.sin(s * 34 + r.seed * 10)) * 0.6 * (1 - s);
@@ -968,7 +1263,7 @@ function boot() {
     rocks.instanceMatrix.needsUpdate = true;
     for (let k = 0; k < mudN; k++) {
       const m = mudInfo[k];
-      const s = (t * m.sp + m.seed) % 1;
+      const s = (slideClock * m.sp + m.seed) % 1;
       slidePoint(s, m.lat * (1.5 + 3.5 * s), v3);
       mudPos[k * 3] = v3.x;
       mudPos[k * 3 + 1] = v3.y + 0.25;
@@ -979,6 +1274,18 @@ function boot() {
     // gunung api
     lavaLight.intensity = 800 + 300 * Math.sin(t * 2.3) + 150 * Math.sin(t * 7.1);
     lavaGlow.material.size = 64 + 10 * Math.sin(t * 3.0);
+    for (let k = 0; k < lavaN; k++) {
+      const L = lavaInfo[k];
+      const s = (t * L.sp + L.seed) % 1;
+      const dv = 7 + s * 21;
+      const ang = (Math.PI / 2 - dv * 0.18 + Math.PI * 2 * L.k) / 7 + L.jit;
+      const x = VOLC.x + Math.cos(ang) * dv;
+      const z = VOLC.z + Math.sin(ang) * dv;
+      lavaPos[k * 3] = x;
+      lavaPos[k * 3 + 1] = heightAt(x, z) + 0.5;
+      lavaPos[k * 3 + 2] = z;
+    }
+    lavaGeo.attributes.position.needsUpdate = true;
 
     // posko: bendera berkibar, lampu menyala saat kamera tiba
     const arrive = smooth(0.74, 0.97, progress);
@@ -990,24 +1297,27 @@ function boot() {
     fa.needsUpdate = true;
     lampMat.opacity = 0.35 + 0.6 * arrive;
     poskoLight.intensity = 20 + arrive * 120;
-    ambient.intensity = 1.45 + arrive * 0.9;
+    ambient.intensity = 1.6 + arrive * 0.9 + flash * 0.35;
     sky.material.uniforms.uDawn.value = smooth(0.6, 1, progress);
 
-    // suara mengikuti zona yang dilihat
+    // suara mengikuti zona yang dilihat, volumenya mengikuti seberapa banyak adegan masih terlihat di layar
     const hero = 1 - smooth(0.4, 1.2, f);
     sound.update(
       {
         fire: Math.min(1, zoneW(FIRE, 42) + 0.3 * hero),
         quake: Math.min(1, wQuake + 0.25 * hero),
-        slide: Math.min(1, zoneW(new THREE.Vector3(6, 6, 6), 36) + 0.15 * hero),
-        ocean: Math.min(1, zoneW(BAY, 48) + 0.45 * hero),
+        slide: Math.min(1, wSlide + 0.15 * hero),
+        ocean: Math.min(1, wOcean + 0.45 * hero),
         calm: Math.min(1, zoneW(POSKO, 36)),
       },
-      quake,
-      Math.min(1, amp / 9)
+      { quake, surge: Math.min(1, amp / 9), slide: slideEv }
     );
+    const sr = stage.getBoundingClientRect();
+    const seen = Math.max(0, Math.min(sr.bottom, innerHeight) - Math.max(sr.top, 0)) / Math.max(1, sr.height);
+    sound.setLevel(smooth(0.3, 0.9, seen));
 
-    renderer.render(scene, camera);
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
   };
 
   // kumpulkan seluruh uniform waktu partikel sekali saja
@@ -1018,10 +1328,29 @@ function boot() {
   });
 
   let running = false;
-  const loop = () => {
+  let lastStamp = 0;
+  let slowFrames = 0;
+  let restUntil = 0;
+  const loop = (stamp) => {
     if (!running) return;
-    if (visible && !document.hidden) frame();
     requestAnimationFrame(loop);
+    if (!visible || document.hidden) {
+      lastStamp = 0;
+      return;
+    }
+    if (stamp < restUntil) return;
+    const delta = lastStamp ? stamp - lastStamp : 16;
+    lastStamp = stamp;
+    slowFrames = delta > 45 ? slowFrames + (delta > 150 ? 5 : 1) : Math.max(0, slowFrames - 1);
+    if (slowFrames > 15 && quality < QUALITY.length - 1) {
+      // sangat lambat (di atas 300 ms per frame): langsung ke kualitas terendah
+      quality = delta > 300 ? QUALITY.length - 1 : quality + 1;
+      slowFrames = 0;
+      applyQuality();
+    }
+    frame();
+    // Di kualitas terendah dan masih lambat: beri jeda selama satu frame agar tugas lain (data, input) tetap jalan.
+    if (quality === QUALITY.length - 1 && delta > 45) restUntil = stamp + Math.min(250, delta);
   };
   if (scrolly) {
     running = true;

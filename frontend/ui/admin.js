@@ -1,28 +1,59 @@
-// Panel admin: buat kampanye, buka/tutup, ganti pengelola, daftarkan/cabut penerima.
+// Panel admin: wajib masuk dengan akun admin (email + password). Bagian on-chain (buat kampanye, buka/tutup,
+// ganti pengelola, daftarkan/cabut penerima) tetap ditandatangani wallet admin di MetaMask. Bagian off-chain:
+// akun pengelola dan foto lokasi.
 import { ethers } from "ethers";
 import { loadCampaigns, loadRecipients } from "../data.js";
-import { html, mount, addr, roleLabel, ROLE_LABELS, hashFile, emptyState, campaignStatus, fmtEth } from "./components.js";
+import { html, mount, addr, roleLabel, ROLE_LABELS, hashFile, emptyState, campaignStatus, fmtEth, toast } from "./components.js";
 import { gate, runTx, fail } from "./gate.js";
+import { requireSession, panelHead, bindLogout } from "./panel.js";
+import { photoPanel, bindPhotoPanel } from "./photos.js";
+import { api, sameAddress } from "../session.js";
+import { explainError } from "../chain.js";
 
 export async function render(ctx) {
-  const ok = gate(ctx, {
-    title: "Panel admin",
-    allowed: ctx.roles?.isAdmin,
-    needText: "Panel ini hanya untuk admin (pemilik contract) yang membuat kampanye dan memverifikasi penerima.",
-  });
-  if (!ok) return;
-
+  const me = await requireSession(ctx, "admin", "Panel admin");
+  if (!me) return;
   const [campaigns, recipients] = await Promise.all([loadCampaigns(), loadRecipients()]);
   if (!ctx.isCurrent()) return;
 
   mount(
     ctx.main,
     html`
-      <header class="page-head">
-        <h1>Panel admin</h1>
-        <p class="lede">Admin membuat kampanye, menunjuk pengelola, dan memverifikasi penerima. Admin tidak bisa menarik dana dari contract.</p>
-      </header>
+      ${panelHead(me, "Panel admin", "Admin membuat kampanye, menunjuk pengelola, memverifikasi penerima, mengelola akun pengelola, dan mengunggah foto lokasi. Admin tidak bisa menarik dana dari contract.")}
+      <div class="panel-grid">
+        ${photoPanel(campaigns)}
+        <section class="panel" aria-labelledby="accounts-title">
+          <h2 id="accounts-title">Akun pengelola</h2>
+          <p class="hint">Daftarkan email pengelola dan wallet-nya. Pengelola mengaktifkan akun sendiri di halaman masuk pengelola dengan menandatangani pesan dari wallet itu, jadi admin tidak pernah tahu password-nya.</p>
+          <form class="form" id="account-form" novalidate>
+            <div class="field"><label for="a-email">Email pengelola</label><input id="a-email" name="email" type="email" autocomplete="off" placeholder="nama@lembaga.or.id"></div>
+            <div class="field"><label for="a-wallet">Wallet pengelola</label><input id="a-wallet" name="wallet" class="mono" autocomplete="off" spellcheck="false" placeholder="0x…"></div>
+            <button class="btn btn-forest" type="submit">Daftarkan akun pengelola</button>
+            <p class="form-status" aria-live="polite"></p>
+          </form>
+          <div id="account-list"></div>
+        </section>
+      </div>
+      <div id="onchain-zone" class="onchain-zone"></div>
+    `
+  );
+  bindLogout(ctx);
+  bindPhotoPanel(ctx);
+  bindAccounts(ctx, campaigns);
 
+  const zone = ctx.main.querySelector("#onchain-zone");
+  const ok = gate(ctx, {
+    title: "Transaksi on-chain",
+    target: zone,
+    allowed: ctx.roles?.isAdmin && sameAddress(ctx.wallet.account, me.wallet),
+    needText: `Membuat kampanye dan memverifikasi penerima ditandatangani di MetaMask dengan wallet admin ${me.wallet}.`,
+  });
+  if (!ok) return;
+
+  mount(
+    zone,
+    html`
+      <h2 class="zone-title">Transaksi on-chain</h2>
       <div class="panel-grid">
         <section class="panel" aria-labelledby="new-campaign">
           <h2 id="new-campaign">Buat kampanye</h2>
@@ -214,6 +245,76 @@ function bindRowActions(ctx) {
     if (await runTx(form.querySelector("button"), status, (c) => c.setCampaignManager(id, ethers.getAddress(v)), "Pengelola kampanye diganti.")) {
       await ctx.refreshRoles();
       ctx.rerender();
+    }
+  });
+}
+
+function bindAccounts(ctx, campaigns) {
+  const form = ctx.main.querySelector("#account-form");
+  const status = form.querySelector(".form-status");
+  const list = ctx.main.querySelector("#account-list");
+  const managerOf = (w) => campaigns.filter((c) => w && c.manager.toLowerCase() === w.toLowerCase()).map((c) => `#${c.id}`);
+
+  const show = async () => {
+    try {
+      const { users } = await api("/api/users");
+      if (!ctx.isCurrent()) return;
+      const rows = users.filter((u) => u.role === "pengelola");
+      mount(
+        list,
+        rows.length
+          ? html`<ul class="admin-list account-list">${rows.map(
+              (u) => html`<li class="admin-row">
+                <div class="admin-row-main">
+                  <p class="cell-title">${u.email}</p>
+                  <p class="cell-sub">Wallet ${addr(u.wallet)} · kampanye on-chain: ${managerOf(u.wallet).join(", ") || "belum ada"}</p>
+                  ${u.status === "active" ? html`<span class="badge badge-ok">Aktif</span>` : html`<span class="badge badge-wait">Menunggu aktivasi</span>`}
+                </div>
+                <div class="admin-row-actions">
+                  <button class="btn btn-danger" type="button" data-del-account="${u.email}">Hapus akun</button>
+                </div>
+              </li>`
+            )}</ul>`
+          : html`<p class="hint">Belum ada akun pengelola.</p>`
+      );
+    } catch (err) {
+      mount(list, html`<p class="hint">Daftar akun tidak bisa dimuat: ${explainError(err)}</p>`);
+    }
+  };
+  show();
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = form.elements.email.value.trim();
+    const wallet = form.elements.wallet.value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return fail(status, "Format email tidak valid.", form.elements.email);
+    if (!ethers.isAddress(wallet)) return fail(status, "Alamat wallet pengelola tidak valid.", form.elements.wallet);
+    const btn = form.querySelector("button");
+    btn.disabled = true;
+    try {
+      await api("/api/users", { method: "POST", body: { email, wallet } });
+      status.className = "form-status";
+      status.textContent = `Akun ${email} terdaftar. Minta pengelola mengaktifkannya di halaman masuk pengelola.`;
+      form.reset();
+      show();
+    } catch (err) {
+      fail(status, explainError(err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  list.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-del-account]");
+    if (!b || !confirm(`Hapus akun ${b.dataset.delAccount}? Akun itu langsung tidak bisa masuk lagi.`)) return;
+    b.disabled = true;
+    try {
+      await api(`/api/users?email=${encodeURIComponent(b.dataset.delAccount)}`, { method: "DELETE" });
+      toast("Akun pengelola dihapus.", "ok");
+      show();
+    } catch (err) {
+      b.disabled = false;
+      toast(explainError(err), "error");
     }
   });
 }
