@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JejakDana · Donasi transparan untuk penyintas karhutla</title>
+  <meta name="description" content="Lacak donasi untuk penyintas kebakaran hutan dan lahan dari donatur sampai konfirmasi penerima. Semua aliran dana tercatat di blockchain dan bisa diperiksa siapa pun tanpa login.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": { "ethers": "https://cdn.jsdelivr.net/npm/ethers@6.17.0/dist/ethers.min.js" } }
+  </script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Lewati ke konten</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="wordmark" href="#/" aria-label="JejakDana, ke beranda">Jejak<span>Dana</span></a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+
+      <nav id="site-nav" class="site-nav" aria-label="Navigasi utama">
+        <ul class="nav-public">
+          <li><a href="#/">Kampanye</a></li>
+          <li><a href="#/penerima">Penerima</a></li>
+          <li><a href="#/lacak">Lacak donasi</a></li>
+          <li><a href="#/tentang">Cara kerja</a></li>
+        </ul>
+        <ul class="nav-roles" id="nav-roles" hidden></ul>
+      </nav>
+
+      <div class="wallet-area">
+        <span class="net-badge" id="net-badge" hidden></span>
+        <button class="btn btn-quiet" type="button" id="wallet-btn">Hubungkan MetaMask</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <div class="state state-loading" role="status">Memuat data dari blockchain…</div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row" id="footer-info">
+      <p>JejakDana · proyek kuliah CTJ483 Pengembangan Aplikasi Blockchain, Kelompok 4, Telkom University Kampus Jakarta.</p>
+    </div>
+  </footer>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>

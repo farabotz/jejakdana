@@ -1,0 +1,12 @@
+REKAP BELANJA DAPUR UMUM : DATA DEMO JEJAKDANA (fiktif)
+Posko Desa Kuala Panduk, Kecamatan Teluk Meranti, Pelalawan
+Periode: 7 hari
+
+  Beras 25 kg x 12 karung
+  Minyak goreng 2 L x 30
+  Telur 30 butir x 25 papan
+  Air mineral galon x 60
+  Gas LPG 12 kg x 6
+
+Ditandatangani koordinator posko.
+File ini dipakai untuk demo verifikasi hash bukti.
