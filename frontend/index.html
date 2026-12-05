@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JejakDana · Donasi karhutla yang bisa dilacak sampai ke penerimanya</title>
+  <meta name="description" content="JejakDana mencatat donasi, penyaluran, dan konfirmasi penerima untuk penyintas kebakaran hutan dan lahan di blockchain Ethereum. Siapa pun bisa memeriksanya tanpa login dan tanpa wallet.">
+  <meta property="og:title" content="JejakDana · Donasi karhutla yang bisa dilacak">
+  <meta property="og:description" content="Dari donatur sampai konfirmasi penerima, semuanya tercatat dan bisa diperiksa siapa pun.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="landing.css">
+  <script type="importmap">
+    { "imports": { "ethers": "https://cdn.jsdelivr.net/npm/ethers@6.17.0/dist/ethers.min.js" } }
+  </script>
+  <script type="module" src="landing.js"></script>
+</head>
+<body class="lp">
+  <a class="skip-link" href="#isi">Lewati ke konten</a>
+
+  <header class="lp-header">
+    <div class="wrap lp-header-row">
+      <a class="wordmark" href="#atas" aria-label="JejakDana, ke awal halaman">Jejak<span>Dana</span></a>
+      <nav class="lp-nav" aria-label="Bagian halaman">
+        <a href="#alur">Alur dana</a>
+        <a href="#aturan">Aturan</a>
+        <a href="#kampanye">Kampanye</a>
+        <a href="#batasan">Batasan</a>
+      </nav>
+      <a class="btn btn-forest lp-open" href="app.html#/">Buka aplikasi</a>
+    </div>
+  </header>
+
+  <main id="isi" tabindex="-1">
+    <!-- 1. Pembuka: janji + satu "catatan jejak" yang menunjukkan apa saja yang tercatat -->
+    <section class="lp-hero" id="atas" aria-labelledby="judul">
+      <div class="wrap lp-hero-grid">
+        <div class="lp-hero-copy">
+          <h1 id="judul">Donasi untuk penyintas karhutla, dengan jejak yang bisa Anda periksa sendiri.</h1>
+          <p class="lp-lede">Setiap donasi, penyaluran, dan konfirmasi penerima tercatat di blockchain Ethereum.
+            Siapa pun bisa memeriksanya, tanpa login dan tanpa wallet.</p>
+          <div class="lp-actions">
+            <a class="btn btn-ember" href="app.html#/">Lihat kampanye dan donasi</a>
+            <a class="btn btn-quiet" href="app.html#/lacak">Lacak donasi saya</a>
+          </div>
+          <p class="lp-note">Berjalan di jaringan uji Sepolia. ETH di sini tidak bernilai uang dan semua nama di data contoh fiktif.</p>
+        </div>
+
+        <ol class="lp-trace" aria-label="Lima titik yang tercatat untuk setiap donasi">
+          <li class="lp-trace-in">
+            <span class="lp-trace-step">1 · Masuk</span>
+            <strong>Donasi masuk ke kampanye</strong>
+            <span>Nominal, alamat wallet donatur, waktu, dan pesan singkat.</span>
+          </li>
+          <li>
+            <span class="lp-trace-step">2 · Tersimpan</span>
+            <strong>Dana tinggal di smart contract</strong>
+            <span>Tidak ada tombol tarik dana untuk admin, siapa pun orangnya.</span>
+          </li>
+          <li>
+            <span class="lp-trace-step">3 · Keluar</span>
+            <strong>Disalurkan dengan tujuan dan bukti</strong>
+            <span>Tujuan, link bukti, dan hash file bukti dikunci on-chain.</span>
+          </li>
+          <li>
+            <span class="lp-trace-step">4 · Diterima</span>
+            <strong>Penerima mengonfirmasi sendiri</strong>
+            <span>Dikirim dari wallet penerima, lengkap dengan catatannya.</span>
+          </li>
+          <li>
+            <span class="lp-trace-step">5 · Diperiksa</span>
+            <strong>Publik mencocokkan bukti</strong>
+            <span>File bukti dihitung ulang di browser Anda lalu dicocokkan dengan hash-nya.</span>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 2. Keadaan contract sekarang, dibaca langsung dari chain -->
+    <section class="lp-live" aria-labelledby="live-judul">
+      <div class="wrap">
+        <div class="lp-live-head">
+          <h2 id="live-judul">Keadaan contract saat ini</h2>
+          <p class="hint" id="live-status" role="status">Membaca dari blockchain…</p>
+        </div>
+        <dl class="lp-figures">
+          <div class="lp-figure lp-figure-in">
+            <dt>Donasi masuk</dt>
+            <dd class="num" data-live="donated">-</dd>
+          </div>
+          <div class="lp-figure lp-figure-out">
+            <dt>Sudah disalurkan</dt>
+            <dd class="num" data-live="disbursed">-</dd>
+          </div>
+          <div class="lp-figure">
+            <dt>Kampanye</dt>
+            <dd class="num" data-live="campaigns">-</dd>
+          </div>
+          <div class="lp-figure">
+            <dt>Penerima terverifikasi</dt>
+            <dd class="num" data-live="recipients">-</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- 3. Tiga pertanyaan yang biasanya tidak terjawab -->
+    <section class="lp-questions" id="alur" aria-labelledby="alur-judul">
+      <div class="wrap">
+        <h2 id="alur-judul">Tiga pertanyaan yang jarang terjawab setelah berdonasi</h2>
+        <ol class="lp-qa">
+          <li>
+            <h3>Dana saya dipakai ke mana?</h3>
+            <p>Setiap penyaluran menampilkan penerimanya, nominalnya, dan alamat transaksinya. Diagram aliran per kampanye menunjukkan
+              porsi dana tiap penerima, dan Anda bisa mengecek angkanya langsung di Etherscan.</p>
+            <a href="app.html#/">Buka salah satu kampanye</a>
+          </li>
+          <li>
+            <h3>Untuk keperluan apa?</h3>
+            <p>Pengelola wajib mengisi tujuan penyaluran dan melampirkan bukti, misalnya nota atau foto. Hash isi file itu ikut
+              tersimpan di blockchain, jadi berkas tidak bisa diganti diam-diam setelahnya.</p>
+            <a href="app.html#/tentang">Baca cara verifikasi bukti</a>
+          </li>
+          <li>
+            <h3>Sampai atau belum?</h3>
+            <p>Penerima mengonfirmasi dari wallet-nya sendiri, bukan dari akun pengelola. Penyaluran yang belum dikonfirmasi tetap
+              terlihat berstatus menunggu, tidak disembunyikan.</p>
+            <a href="app.html#/penerima">Lihat penerima dan konfirmasinya</a>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 4. Aturan yang dikunci kode -->
+    <section class="lp-rules" id="aturan" aria-labelledby="aturan-judul">
+      <div class="wrap lp-rules-grid">
+        <div>
+          <h2 id="aturan-judul">Aturan yang dikunci di kode, bukan di janji</h2>
+          <p>Aturan ini dijalankan oleh smart contract dan diuji otomatis. Pengelola dan admin tidak bisa melanggarnya,
+            sekalipun ingin.</p>
+        </div>
+        <ul class="lp-rule-list">
+          <li><strong>Tanpa penarikan oleh admin.</strong> Satu-satunya jalan keluar dana adalah penyaluran ke penerima terverifikasi.</li>
+          <li><strong>Hanya ke penerima terverifikasi.</strong> Alamat yang belum didaftarkan admin ditolak oleh contract.</li>
+          <li><strong>Setiap penyaluran wajib tujuan dan bukti.</strong> Link bukti dan hash file tersimpan permanen.</li>
+          <li><strong>Penerima mengonfirmasi dari wallet sendiri.</strong> Tidak ada konfirmasi atas nama orang lain.</li>
+          <li><strong>Tanpa target, tenggat, atau refund.</strong> Berapa pun yang masuk tetap disalurkan.</li>
+          <li><strong>Kirim langsung ke alamat contract ditolak.</strong> Dana hanya masuk lewat donasi ke sebuah kampanye.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 5. Kampanye (dibaca dari chain) -->
+    <section class="lp-campaigns" id="kampanye" aria-labelledby="kampanye-judul">
+      <div class="wrap">
+        <h2 id="kampanye-judul">Kampanye yang berjalan</h2>
+        <div id="campaign-list" class="lp-campaign-list" aria-live="polite">
+          <p class="hint">Membaca daftar kampanye dari blockchain…</p>
+        </div>
+        <noscript><p>Daftar kampanye butuh JavaScript. Buka <a href="app.html#/">aplikasinya</a> langsung.</p></noscript>
+      </div>
+    </section>
+
+    <!-- 6. Batas yang jujur -->
+    <section class="lp-limits" id="batasan" aria-labelledby="batasan-judul">
+      <div class="wrap lp-limits-grid">
+        <h2 id="batasan-judul">Apa yang belum bisa dibuktikan blockchain</h2>
+        <div class="lp-limits-body">
+          <p><strong>Mil terakhir terjadi di luar blockchain.</strong> Blockchain membuktikan dana berpindah ke sebuah alamat wallet.
+            Penyerahan barang atau uang dari posko ke penyintas di lapangan tetap terjadi secara langsung. Karena itu penerima harus
+            diverifikasi, setiap penyaluran wajib punya bukti, dan penerima mengonfirmasi dari wallet-nya sendiri.</p>
+          <p><strong>Ini proyek kuliah di jaringan uji.</strong> JejakDana dibuat untuk mata kuliah CTJ483 Pengembangan Aplikasi
+            Blockchain (Kelompok 4, Telkom University Kampus Jakarta). Berjalan di Sepolia, sehingga tidak ada uang asli yang
+            berpindah dan tidak ada lembaga penyintas sungguhan di dalamnya.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Penutup -->
+    <section class="lp-close" aria-labelledby="tutup-judul">
+      <div class="wrap lp-close-row">
+        <h2 id="tutup-judul">Coba sendiri alurnya, dari donasi sampai verifikasi bukti.</h2>
+        <div class="lp-actions">
+          <a class="btn btn-forest" href="app.html#/">Buka aplikasi</a>
+          <a class="btn btn-quiet" href="app.html#/tentang">Cara kerja lengkap</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lp-footer">
+    <div class="wrap lp-footer-row">
+      <p>JejakDana · CTJ483 Pengembangan Aplikasi Blockchain, Kelompok 4, Telkom University Kampus Jakarta.</p>
+      <p class="mono" id="footer-contract">Contract: memuat…</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "name": "jejakdana",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JejakDana — platform donasi transparan untuk penyintas bencana kebakaran hutan dan lahan (karhutla) di Ethereum Sepolia",
+  "license": "MIT",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "coverage": "hardhat coverage",
+    "gas": "node scripts/gas-report.js",
+    "node": "hardhat node",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "seed:local": "hardhat run scripts/seed.js --network localhost",
+    "check:local": "hardhat run scripts/check.js --network localhost",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
+    "verify:sepolia": "hardhat run scripts/verify.js --network sepolia",
+    "seed:sepolia": "hardhat run scripts/seed-sepolia.js --network sepolia",
+    "serve": "http-server frontend -p 5173 -c-1 --silent",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "6.1.2",
+    "@openzeppelin/contracts": "5.6.1",
+    "@playwright/test": "1.65.2",
+    "dotenv": "18.0.10",
+    "ethers": "6.17.0",
+    "hardhat": "2.30.0",
+    "http-server": "14.1.1"
+  }
+}

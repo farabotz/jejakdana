@@ -1,0 +1,9 @@
+KUITANSI SEWA PERALATAN : DATA DEMO JEJAKDANA (fiktif)
+Penerima: Kelompok Masyarakat Peduli Api Desa Garantung, Pulang Pisau
+
+  Sewa pompa air portabel 2 unit x 10 hari
+  Selang pemadam 50 m x 8 gulung
+  BBM pompa (solar) 400 liter
+
+Dipakai untuk pembasahan lahan gambut di sekitar permukiman.
+File ini dipakai untuk demo verifikasi hash bukti.

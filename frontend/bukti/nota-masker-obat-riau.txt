@@ -1,0 +1,12 @@
+NOTA PEMBELIAN : DATA DEMO JEJAKDANA (fiktif)
+Nomor      : NPS/2026/10/0412
+Penjual    : CV Napas Sehat Logistik, Pekanbaru
+Pembeli    : Kampanye Karhutla Riau 2026 (pengelola)
+Tujuan kirim: Posko Desa Kuala Panduk, Pelalawan
+
+  200 pak  Masker N95 isi 5
+  150 strip Obat ISPA (paracetamol + ekspektoran)
+   40 botol Tetes mata steril
+
+Dibayar lewat penyaluran JejakDana.
+File ini dipakai untuk demo verifikasi hash bukti.

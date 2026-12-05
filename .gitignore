@@ -1,0 +1,29 @@
+# Dependensi
+node_modules/
+
+# Rahasia — JANGAN di-commit
+.env
+.env.*
+!.env.example
+
+# Artefak Hardhat
+artifacts/
+cache/
+coverage/
+coverage.json
+typechain-types/
+docs/gas-report.raw.md
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+
+# Lain-lain
+.DS_Store
+Thumbs.db
+*.log
+.vercel
+
+# Deployment lokal bersifat sementara (hilang saat node restart). deployments/sepolia.json tetap di-commit.
+deployments/localhost.json

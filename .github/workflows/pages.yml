@@ -1,0 +1,39 @@
+# Menerbitkan folder frontend/ (situs statis, tanpa build) ke GitHub Pages.
+# Pastikan frontend/config.js berisi config Sepolia sebelum push ke main.
+name: Deploy frontend ke GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tolak config jaringan lokal
+        run: |
+          if grep -q '"chainId": 31337' frontend/config.js; then
+            echo "frontend/config.js masih menunjuk Hardhat lokal. Jalankan: node scripts/use-config.js sepolia" >&2
+            exit 1
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend
+      - id: deployment
+        uses: actions/deploy-pages@v4
