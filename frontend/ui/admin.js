@@ -27,7 +27,7 @@ export async function render(ctx) {
         <section class="panel" aria-labelledby="new-campaign">
           <h2 id="new-campaign">Buat kampanye</h2>
           <form class="form" id="campaign-form" novalidate>
-            <div class="field"><label for="c-title">Judul</label><input id="c-title" name="title" required placeholder="Karhutla Jambi 2026"></div>
+            <div class="field"><label for="c-title">Judul</label><input id="c-title" name="title" required placeholder="Banjir Jambi 2026"></div>
             <div class="field"><label for="c-region">Wilayah</label><input id="c-region" name="region" required placeholder="Kabupaten, Provinsi"></div>
             <div class="field">
               <label for="c-manager">Alamat pengelola kampanye</label>

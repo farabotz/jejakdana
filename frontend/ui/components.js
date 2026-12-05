@@ -177,6 +177,21 @@ export const confirmBadge = (d) =>
     ? html`<span class="badge badge-ok">Dikonfirmasi penerima</span>`
     : html`<span class="badge badge-wait">Menunggu konfirmasi</span>`;
 
+// Jenis bencana diturunkan dari judul kampanye on-chain (contract tidak menyimpan jenis secara terpisah).
+export const DISASTERS = [
+  { key: "karhutla", label: "Karhutla", re: /karhutla|kebakaran hutan/i },
+  { key: "gempa", label: "Gempa bumi", re: /gempa/i },
+  { key: "tsunami", label: "Tsunami", re: /tsunami/i },
+  { key: "longsor", label: "Tanah longsor", re: /longsor/i },
+  { key: "banjir", label: "Banjir", re: /banjir/i },
+  { key: "erupsi", label: "Erupsi gunung api", re: /erupsi|gunung api/i },
+];
+export const disasterOf = (title) => DISASTERS.find((d) => d.re.test(title || "")) || { key: "lain", label: "Bencana lain" };
+export const disasterTag = (c) => {
+  const d = disasterOf(c.title);
+  return html`<span class="dz dz-${d.key}">${d.label}</span>`;
+};
+
 export const campaignStatus = (c) =>
   c.open
     ? html`<span class="badge badge-open">Menerima donasi</span>`

@@ -1,0 +1,8 @@
+NOTA : DATA DEMO JEJAKDANA (fiktif)
+Penerima: Posko Banjir Desa Karanganyar, Demak
+
+  Sewa perahu karet 4 unit x 5 hari
+  Paket sembako 300 paket (beras, minyak, mi, air minum)
+
+Dipakai untuk evakuasi dan logistik warga yang rumahnya terendam.
+File ini dipakai untuk demo verifikasi hash bukti.

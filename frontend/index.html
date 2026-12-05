@@ -3,18 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JejakDana · Donasi karhutla yang bisa dilacak sampai ke penerimanya</title>
-  <meta name="description" content="JejakDana mencatat donasi, penyaluran, dan konfirmasi penerima untuk penyintas kebakaran hutan dan lahan di blockchain Ethereum. Siapa pun bisa memeriksanya tanpa login dan tanpa wallet.">
-  <meta property="og:title" content="JejakDana · Donasi karhutla yang bisa dilacak">
+  <title>JejakDana · Donasi bencana yang bisa dilacak sampai ke penerimanya</title>
+  <meta name="description" content="JejakDana mencatat donasi, penyaluran, dan konfirmasi penerima untuk penyintas bencana (karhutla, gempa bumi, tsunami, tanah longsor, banjir) di blockchain Ethereum. Siapa pun bisa memeriksanya tanpa login dan tanpa wallet.">
+  <meta property="og:title" content="JejakDana · Donasi bencana yang bisa dilacak">
   <meta property="og:description" content="Dari donatur sampai konfirmasi penerima, semuanya tercatat dan bisa diperiksa siapa pun.">
   <meta property="og:type" content="website">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="landing.css">
   <script type="importmap">
-    { "imports": { "ethers": "https://cdn.jsdelivr.net/npm/ethers@6.17.0/dist/ethers.min.js" } }
+    { "imports": { "ethers": "https://cdn.jsdelivr.net/npm/ethers@6.17.0/dist/ethers.min.js", "three": "./vendor/three.module.min.js" } }
   </script>
   <script type="module" src="landing.js"></script>
+  <script type="module" src="scene.js"></script>
 </head>
 <body class="lp">
   <a class="skip-link" href="#isi">Lewati ke konten</a>
@@ -28,52 +29,65 @@
         <a href="#kampanye">Kampanye</a>
         <a href="#batasan">Batasan</a>
       </nav>
-      <a class="btn btn-forest lp-open" href="app.html#/">Buka aplikasi</a>
+      <a class="btn btn-ghost lp-open" href="app.html#/">Buka aplikasi</a>
     </div>
   </header>
 
   <main id="isi" tabindex="-1">
     <!-- 1. Pembuka: janji + satu "catatan jejak" yang menunjukkan apa saja yang tercatat -->
-    <section class="lp-hero" id="atas" aria-labelledby="judul">
-      <div class="wrap lp-hero-grid">
-        <div class="lp-hero-copy">
-          <h1 id="judul">Donasi untuk penyintas karhutla, dengan jejak yang bisa Anda periksa sendiri.</h1>
-          <p class="lp-lede">Setiap donasi, penyaluran, dan konfirmasi penerima tercatat di blockchain Ethereum.
-            Siapa pun bisa memeriksanya, tanpa login dan tanpa wallet.</p>
-          <div class="lp-actions">
-            <a class="btn btn-ember" href="app.html#/">Lihat kampanye dan donasi</a>
-            <a class="btn btn-quiet" href="app.html#/lacak">Lacak donasi saya</a>
-          </div>
-          <p class="lp-note">Berjalan di jaringan uji Sepolia. ETH di sini tidak bernilai uang dan semua nama di data contoh fiktif.</p>
-        </div>
+    <!-- 1. Adegan: dari kobaran ke desa. Kamera menyusuri satu garis jejak mengikuti scroll (scene.js). Semua teks tetap
+         ada di HTML; tanpa WebGL atau dengan gerak dikurangi, bagian ini tampil sebagai tata letak biasa. -->
+    <section class="lp-story" id="atas" aria-labelledby="judul">
+      <div class="lp-stage">
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <div class="lp-scrim" aria-hidden="true"></div>
 
-        <ol class="lp-trace" aria-label="Lima titik yang tercatat untuk setiap donasi">
-          <li class="lp-trace-in">
-            <span class="lp-trace-step">1 · Masuk</span>
-            <strong>Donasi masuk ke kampanye</strong>
-            <span>Nominal, alamat wallet donatur, waktu, dan pesan singkat.</span>
-          </li>
-          <li>
-            <span class="lp-trace-step">2 · Tersimpan</span>
-            <strong>Dana tinggal di smart contract</strong>
-            <span>Tidak ada tombol tarik dana untuk admin, siapa pun orangnya.</span>
-          </li>
-          <li>
-            <span class="lp-trace-step">3 · Keluar</span>
-            <strong>Disalurkan dengan tujuan dan bukti</strong>
-            <span>Tujuan, link bukti, dan hash file bukti dikunci on-chain.</span>
-          </li>
-          <li>
-            <span class="lp-trace-step">4 · Diterima</span>
-            <strong>Penerima mengonfirmasi sendiri</strong>
-            <span>Dikirim dari wallet penerima, lengkap dengan catatannya.</span>
-          </li>
-          <li>
-            <span class="lp-trace-step">5 · Diperiksa</span>
-            <strong>Publik mencocokkan bukti</strong>
-            <span>File bukti dihitung ulang di browser Anda lalu dicocokkan dengan hash-nya.</span>
-          </li>
-        </ol>
+        <div class="wrap lp-stage-ui">
+          <div class="lp-beat lp-beat-0 is-active" data-beat>
+            <h1 id="judul">Donasi untuk penyintas bencana, dengan <em>jejak yang bisa Anda periksa sendiri.</em></h1>
+            <p class="lp-lede">Karhutla, gempa bumi, tsunami, tanah longsor, atau banjir: setiap donasi, penyaluran, dan konfirmasi
+              penerima tercatat di blockchain Ethereum. Siapa pun bisa memeriksanya, tanpa login dan tanpa wallet.</p>
+            <div class="lp-actions">
+              <a class="btn btn-ember" href="app.html#/">Lihat kampanye dan donasi</a>
+              <a class="btn btn-ghost" href="app.html#/lacak">Lacak donasi saya</a>
+            </div>
+            <p class="lp-note">Berjalan di jaringan uji Sepolia. ETH di sini tidak bernilai uang dan semua nama di data contoh fiktif.</p>
+          </div>
+
+          <ol class="lp-trace" aria-label="Lima titik yang tercatat untuk setiap donasi">
+            <li class="lp-beat lp-trace-in" data-beat>
+              <span class="lp-trace-step">1 · Masuk</span>
+              <strong>Donasi masuk ke kampanye</strong>
+              <span>Nominal, alamat wallet donatur, waktu, dan pesan singkat.</span>
+            </li>
+            <li class="lp-beat" data-beat>
+              <span class="lp-trace-step">2 · Tersimpan</span>
+              <strong>Dana tinggal di smart contract</strong>
+              <span>Tidak ada tombol tarik dana untuk admin, siapa pun orangnya.</span>
+            </li>
+            <li class="lp-beat" data-beat>
+              <span class="lp-trace-step">3 · Keluar</span>
+              <strong>Disalurkan dengan tujuan dan bukti</strong>
+              <span>Tujuan, link bukti, dan hash file bukti dikunci on-chain.</span>
+            </li>
+            <li class="lp-beat" data-beat>
+              <span class="lp-trace-step">4 · Diterima</span>
+              <strong>Penerima mengonfirmasi sendiri</strong>
+              <span>Dikirim dari wallet penerima, lengkap dengan catatannya.</span>
+            </li>
+            <li class="lp-beat" data-beat>
+              <span class="lp-trace-step">5 · Diperiksa</span>
+              <strong>Publik mencocokkan bukti</strong>
+              <span>File bukti dihitung ulang di browser Anda lalu dicocokkan dengan hash-nya.</span>
+            </li>
+          </ol>
+
+          <p class="lp-zone" aria-hidden="true"><span class="lp-zone-label">Adegan</span> <strong class="lp-zone-name">Satu jejak, banyak bencana</strong> <span class="lp-zone-note"></span></p>
+          <button class="lp-sound" type="button" aria-pressed="false" hidden>Suara: <span class="lp-sound-state">mati</span></button>
+
+          <div class="lp-progress" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <p class="lp-scroll-hint" aria-hidden="true">Gulir untuk menyusuri jejaknya</p>
+        </div>
       </div>
     </section>
 
@@ -107,7 +121,7 @@
 
     <!-- 3. Tiga pertanyaan yang biasanya tidak terjawab -->
     <section class="lp-questions" id="alur" aria-labelledby="alur-judul">
-      <div class="wrap">
+      <div class="wrap lp-questions-grid">
         <h2 id="alur-judul">Tiga pertanyaan yang jarang terjawab setelah berdonasi</h2>
         <ol class="lp-qa">
           <li>
@@ -154,11 +168,26 @@
     <!-- 5. Kampanye (dibaca dari chain) -->
     <section class="lp-campaigns" id="kampanye" aria-labelledby="kampanye-judul">
       <div class="wrap">
-        <h2 id="kampanye-judul">Kampanye yang berjalan</h2>
+        <h2 id="kampanye-judul">Kampanye bencana di blockchain</h2>
+        <div class="lp-filter" id="campaign-filter" role="group" aria-label="Saring kampanye menurut jenis bencana"></div>
+        <p class="visually-hidden" id="campaign-filter-status" role="status"></p>
         <div id="campaign-list" class="lp-campaign-list" aria-live="polite">
           <p class="hint">Membaca daftar kampanye dari blockchain…</p>
         </div>
         <noscript><p>Daftar kampanye butuh JavaScript. Buka <a href="app.html#/">aplikasinya</a> langsung.</p></noscript>
+      </div>
+    </section>
+
+    <!-- 5b. Bukti on-chain: link Etherscan yang bisa dibuka siapa pun (diisi dari config.js oleh landing.js) -->
+    <section class="lp-chain" id="onchain" aria-labelledby="onchain-judul">
+      <div class="wrap lp-chain-grid">
+        <div>
+          <h2 id="onchain-judul">Sudah ada di blockchain. Periksa sendiri di Etherscan.</h2>
+          <p>Bukan tangkapan layar dan bukan janji. Tiap link membuka catatan asli di jaringan uji Sepolia.</p>
+        </div>
+        <ul class="lp-chain-list" id="onchain-links" aria-live="polite">
+          <li class="hint">Memuat link Etherscan…</li>
+        </ul>
       </div>
     </section>
 
@@ -182,8 +211,8 @@
       <div class="wrap lp-close-row">
         <h2 id="tutup-judul">Coba sendiri alurnya, dari donasi sampai verifikasi bukti.</h2>
         <div class="lp-actions">
-          <a class="btn btn-forest" href="app.html#/">Buka aplikasi</a>
-          <a class="btn btn-quiet" href="app.html#/tentang">Cara kerja lengkap</a>
+          <a class="btn btn-ember" href="app.html#/">Buka aplikasi</a>
+          <a class="btn btn-ghost" href="app.html#/tentang">Cara kerja lengkap</a>
         </div>
       </div>
     </section>

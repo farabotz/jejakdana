@@ -1,0 +1,10 @@
+{
+  "title": "Tanah Longsor Banjarnegara 2026",
+  "jenis": "longsor",
+  "description": "Kampanye contoh. Longsor menimbun jalan dan rumah di lereng Banjarnegara. Dana dipakai untuk alat berat pembuka akses, logistik pengungsi, dan hunian sementara.",
+  "needs": [
+    "Sewa alat berat",
+    "Logistik pengungsi",
+    "Hunian sementara"
+  ]
+}

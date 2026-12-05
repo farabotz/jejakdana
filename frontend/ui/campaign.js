@@ -10,7 +10,7 @@ import {
   donationTxHashes,
   disbursementTxHashes,
 } from "../data.js";
-import {
+import { disasterTag,
   html,
   mount,
   fmtEth,
@@ -72,6 +72,7 @@ export async function render(ctx) {
     html`
       <p class="crumb"><a href="#/">Semua kampanye</a></p>
       <header class="page-head">
+        ${disasterTag(campaign)}
         <h1>${campaign.title}</h1>
         <p class="muted">${campaign.region} · dibuat ${fmtDay(campaign.createdAt)} · pengelola ${addr(campaign.manager)}</p>
         ${campaignStatus(campaign)}

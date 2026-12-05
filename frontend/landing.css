@@ -1,15 +1,17 @@
 /* JejakDana: halaman awal (landing)
-   Arah desain (alasan tertulis), dipakai bersama token warna di style.css:
-   - Dibaca seperti arsip publik: kertas hangat, tinta gelap, huruf serif untuk judul. Tidak ada gradien, kaca, atau glow.
-   - Oranye bara hanya untuk dana MASUK (titik 1, angka donasi, tombol donasi). Hijau hutan untuk dana KELUAR dan yang terkonfirmasi.
-   - Motif identitas: satu garis jejak bertitik yang menghubungkan lima titik pencatatan. Ini satu-satunya gerak: garis
-     itu "tergambar" sekali saat halaman dibuka, dan berhenti total bila pengguna meminta gerak dikurangi.
-   - Ritme: pembuka asimetris, angka dalam satu strip, pertanyaan berupa baris editorial, aturan di pita gelap penuh lebar,
-     kampanye berupa daftar baris (bukan kartu seragam), batasan di panel terpisah. Tiap bagian punya komposisi berbeda.
-   - Bayangan tidak dipakai sama sekali. Radius mengikuti style.css (6px kontrol, 10px panel). */
+   Arah desain (alasan tertulis), memakai token di style.css:
+   - Dial: ENERGY 3 / RHYTHM 3 / MOTION 1. Beranda harus terasa seperti papan pengumuman darurat yang bisa diperiksa, bukan brosur.
+   - Pembuka gelap (arang) karena subjeknya bekas kebakaran: arang dan abu. Judul raksasa dalam Archivo condensed tebal jadi satu-satunya
+     "gambar" di layar pertama. Frasa kunci diberi bara terang (--signal), satu penekanan per layar.
+   - Lima titik pencatatan jadi satu garis jejak mendatar dengan titik persegi. Itu motif identitas yang diulang di timeline aplikasi.
+   - Pita angka berlatar bara penuh lebar: bagian paling "hidup" karena angkanya dibaca langsung dari contract.
+   - Tiap bagian punya komposisi sendiri: judul raksasa + garis jejak, pita angka, pertanyaan bernomor besar dengan judul menempel,
+     satu aturan utama yang besar + lima aturan kecil, daftar kampanye berbaris, kotak batasan berbingkai tebal, penutup gelap.
+   - Tanpa gradien, kaca, glow, atau bayangan. Gerak hanya pada hover tombol dan tautan (MOTION 1). */
 
 .lp {
-  --lp-gap: clamp(56px, 8vw, 104px);
+  --lp-gap: clamp(56px, 8vw, 112px);
+  background: var(--paper);
 }
 
 html {
@@ -19,14 +21,16 @@ html {
 
 /* ---------- Header ---------- */
 .lp-header {
-  border-bottom: 1px solid var(--line);
-  background: var(--paper);
+  background: var(--ink);
+  position: sticky;
+  top: 0;
+  z-index: 20;
 }
 .lp-header-row {
   display: flex;
   align-items: center;
   gap: 24px;
-  min-height: 64px;
+  min-height: 68px;
 }
 .lp-nav {
   display: flex;
@@ -38,38 +42,82 @@ html {
   align-items: center;
   min-height: 44px;
   padding: 0 12px;
-  color: var(--ink-2);
+  color: var(--on-dark-2);
   text-decoration: none;
   font-size: 0.95rem;
   border-radius: var(--r-control);
 }
 .lp-nav a:hover {
-  color: var(--ink);
-  background: var(--surface);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
 }
 
-/* ---------- 1. Pembuka ---------- */
-.lp-hero {
-  padding: clamp(40px, 7vw, 88px) 0 var(--lp-gap);
+/* ---------- 1. Adegan 3D: dari kobaran ke desa ----------
+   Tanpa JavaScript, tanpa WebGL, atau dengan gerak dikurangi, bagian ini adalah blok gelap biasa berisi judul dan lima titik.
+   Dengan WebGL dan gerak normal (html.is-scrolly) panggungnya menempel di layar dan lima titik tampil satu per satu mengikuti scroll.
+   Scrim gelap di kiri dan bawah bukan hiasan: ia menjaga kontras teks putih di atas api yang terang (WCAG AA). */
+.lp-story {
+  background: var(--ink);
+  color: var(--on-dark);
 }
-.lp-hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: clamp(32px, 6vw, 80px);
-  align-items: start;
+.lp-stage {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(40px, 6vw, 80px) 0 clamp(48px, 7vw, 96px);
 }
-.lp-hero h1 {
-  font-size: clamp(2rem, 1.2rem + 3vw, 3.2rem);
-  line-height: 1.12;
-  letter-spacing: -0.01em;
-  max-width: 20ch;
-  margin: 0 0 20px;
+#scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+html.scene-ready #scene {
+  opacity: 1;
+}
+.lp-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(10, 11, 9, 0.86) 0%, rgba(10, 11, 9, 0.55) 40%, rgba(10, 11, 9, 0) 72%),
+    linear-gradient(0deg, rgba(10, 11, 9, 0.7) 0%, rgba(10, 11, 9, 0) 42%);
+}
+html:not(.scene-ready) .lp-scrim {
+  display: none;
+}
+.lp-stage-ui {
+  position: relative;
+  z-index: 2;
+}
+.lp-progress,
+.lp-scroll-hint {
+  display: none;
+}
+
+.lp-beat-0 h1 {
+  color: #fff;
+  font-size: clamp(2.6rem, 0.8rem + 6.6vw, 6.6rem);
+  font-stretch: 62%;
+  font-weight: 900;
+  line-height: 0.96;
+  letter-spacing: 0;
+  word-spacing: 0.08em;
+  max-width: 21ch;
+  margin: 0 0 clamp(20px, 3vw, 36px);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
+}
+.lp-beat-0 h1 em {
+  font-style: normal;
+  color: var(--signal);
 }
 .lp-lede {
-  font-size: clamp(1.05rem, 1rem + 0.3vw, 1.2rem);
-  color: var(--ink-2);
-  max-width: 46ch;
-  margin: 0 0 28px;
+  font-size: clamp(1.1rem, 1rem + 0.5vw, 1.4rem);
+  line-height: 1.5;
+  color: var(--on-dark);
+  max-width: 40ch;
+  margin: 0 0 24px;
 }
 .lp-actions {
   display: flex;
@@ -77,89 +125,260 @@ html {
   gap: 12px;
 }
 .lp-note {
-  margin: 20px 0 0;
-  max-width: 52ch;
+  margin: 16px 0 0;
+  max-width: 48ch;
   font-size: 0.9rem;
-  color: var(--ink-2);
+  color: var(--on-dark-2);
 }
 
-/* Catatan jejak: lima titik, garis bertitik di sisi kiri */
+/* Lima titik pencatatan (tata letak biasa: strip mendatar) */
 .lp-trace {
-  position: relative;
   list-style: none;
-  margin: 0;
-  padding: 28px 24px 28px 56px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-panel);
-}
-.lp-trace::before {
-  content: "";
-  position: absolute;
-  left: 29px;
-  top: 40px;
-  bottom: 44px;
-  border-left: 2px dotted var(--line-strong);
-  transform-origin: top;
-  animation: lp-draw 1.1s ease-out both;
+  margin: clamp(48px, 7vw, 88px) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0 20px;
 }
 .lp-trace li {
   position: relative;
   display: grid;
-  gap: 2px;
-  padding-bottom: 22px;
-}
-.lp-trace li:last-child {
-  padding-bottom: 0;
+  align-content: start;
+  gap: 4px;
+  padding-top: 38px;
 }
 .lp-trace li::before {
   content: "";
   position: absolute;
-  left: -33px;
-  top: 4px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--forest);
-  box-shadow: 0 0 0 4px var(--surface);
+  left: 0;
+  top: 8px;
+  width: 16px;
+  height: 16px;
+  background: #fff;
 }
 .lp-trace li.lp-trace-in::before {
-  background: var(--ember);
+  background: var(--signal);
+}
+.lp-trace li::after {
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: -20px;
+  top: 15px;
+  border-top: 2px dotted #6b6e68;
+}
+.lp-trace li:last-child::after {
+  display: none;
 }
 .lp-trace-step {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--forest-ink);
-  letter-spacing: 0.02em;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  color: var(--on-dark-2);
 }
 .lp-trace-in .lp-trace-step {
-  color: var(--ember-ink);
+  color: #ffc7b3;
 }
 .lp-trace strong {
-  font-family: var(--serif);
-  font-size: 1.12rem;
-  font-weight: 600;
-  line-height: 1.3;
+  font-family: var(--display);
+  font-stretch: 78%;
+  font-size: clamp(1.15rem, 1rem + 0.6vw, 1.45rem);
+  font-weight: 800;
+  line-height: 1.12;
+  color: #fff;
 }
 .lp-trace li > span:last-child {
-  color: var(--ink-2);
-  font-size: 0.93rem;
+  color: var(--on-dark-2);
+  font-size: 0.92rem;
+  max-width: 28ch;
 }
 
-@keyframes lp-draw {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
-  }
+/* ----- Mode adegan: panggung menempel, teks berganti mengikuti posisi kamera ----- */
+html.is-scrolly .lp-story {
+  height: 680vh;
+}
+html.is-scrolly .lp-stage {
+  position: sticky;
+  top: 68px;
+  height: calc(100vh - 68px);
+  height: calc(100svh - 68px);
+  padding: 0;
+}
+html.is-scrolly .lp-stage-ui {
+  height: 100%;
+}
+html.is-scrolly .lp-beat {
+  position: absolute;
+  left: 20px;
+  bottom: clamp(28px, 9vh, 96px);
+  width: min(580px, calc(100% - 40px));
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(20px);
+  transition: opacity 0.55s ease, transform 0.55s ease, visibility 0s linear 0.55s;
+}
+html.is-scrolly .lp-beat.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.6s ease 0.12s, transform 0.6s ease 0.12s, visibility 0s;
+}
+html.is-scrolly .lp-beat-0 {
+  width: min(860px, calc(100% - 40px));
+}
+html.is-scrolly .lp-beat-0 h1 {
+  font-size: min(clamp(2.4rem, 0.6rem + 5.6vw, 5.8rem), 9vh);
+}
+html.is-scrolly .lp-beat-0 .lp-lede {
+  font-size: min(clamp(1.05rem, 1rem + 0.4vw, 1.3rem), 2.6vh);
+}
+html.is-scrolly .lp-trace {
+  display: block;
+  margin: 0;
+}
+html.is-scrolly .lp-trace li {
+  display: grid;
+  gap: 6px;
+  padding: 22px 26px 24px;
+  background: rgba(10, 11, 9, 0.8);
+  border: 1px solid #44473f;
+  border-radius: var(--r-panel);
+}
+html.is-scrolly .lp-trace li::before,
+html.is-scrolly .lp-trace li::after {
+  display: none;
+}
+html.is-scrolly .lp-trace strong {
+  font-size: clamp(1.7rem, 1.1rem + 2vw, 2.9rem);
+  font-stretch: 66%;
+  font-weight: 900;
+  line-height: 1;
+}
+html.is-scrolly .lp-trace li > span:last-child {
+  font-size: 1.05rem;
+  color: var(--on-dark);
+  max-width: 40ch;
+}
+html.is-scrolly .lp-trace-step {
+  font-size: 0.95rem;
+  color: var(--on-dark-2);
+}
+html.is-scrolly .lp-progress {
+  display: grid;
+  gap: 10px;
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+html.is-scrolly .lp-progress span {
+  width: 12px;
+  height: 12px;
+  background: transparent;
+  border: 2px solid #8f928b;
+  transition: background-color 0.4s, border-color 0.4s;
+}
+html.is-scrolly .lp-progress span.is-on {
+  background: var(--signal);
+  border-color: var(--signal);
+}
+/* Keterangan adegan (zona bencana yang sedang dilihat) dan tombol suara */
+.lp-zone,
+.lp-sound {
+  display: none;
+}
+html.is-scrolly.zone-on .lp-zone {
+  display: grid;
+  gap: 2px;
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  max-width: min(420px, calc(100% - 200px));
+  margin: 0;
+  padding: 10px 14px 12px;
+  background: rgba(10, 11, 9, 0.72);
+  border-left: 4px solid var(--signal);
+}
+.lp-zone-label {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--on-dark-2);
+}
+.lp-zone-name {
+  font-family: var(--display);
+  font-stretch: 72%;
+  font-weight: 900;
+  font-size: clamp(1.3rem, 1rem + 1vw, 1.9rem);
+  line-height: 1.05;
+  color: #fff;
+}
+.lp-zone-note {
+  font-size: 0.9rem;
+  color: var(--on-dark);
+}
+html.is-scrolly .lp-sound:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(10, 11, 9, 0.72);
+  border: 2px solid #8f928b;
+  border-radius: var(--r-control);
+}
+.lp-sound::before {
+  content: "";
+  width: 0;
+  height: 0;
+  margin-right: 6px;
+  border-style: solid;
+  border-width: 6px 0 6px 9px;
+  border-color: transparent transparent transparent currentColor;
+}
+.lp-sound[aria-pressed="true"] {
+  background: var(--signal) !important;
+  border-color: var(--signal) !important;
+  color: var(--ink) !important;
+}
+.lp-sound[aria-pressed="true"]::before {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  background: currentColor;
+}
+.lp-sound:hover {
+  border-color: #fff !important;
+}
+.lp-sound:disabled {
+  opacity: 0.6;
 }
 
-/* ---------- 2. Keadaan contract ---------- */
+html.is-scrolly .lp-scroll-hint {
+  display: block;
+  position: absolute;
+  right: 20px;
+  bottom: 22px;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  color: var(--on-dark-2);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+html.is-scrolly .lp-beat-0.is-active ~ .lp-scroll-hint {
+  opacity: 1;
+}
+
+/* ---------- 2. Keadaan contract (pita bara) ---------- */
 .lp-live {
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--line);
-  padding: 28px 0 32px;
+  background: var(--signal);
+  color: var(--ink);
+  padding: clamp(28px, 4vw, 44px) 0 clamp(32px, 4vw, 48px);
 }
 .lp-live-head {
   display: flex;
@@ -167,183 +386,236 @@ html {
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 24px;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
 .lp-live h2 {
-  font-size: 1.15rem;
+  font-size: 1.3rem;
   margin: 0;
+  color: var(--ink);
 }
 .lp-live .hint {
   margin: 0;
+  color: var(--ink);
 }
 .lp-figures {
   display: grid;
-  grid-template-columns: 1.3fr 1.3fr 1fr 1fr;
+  grid-template-columns: 1.5fr 1.5fr 1fr 1fr;
   gap: 0;
   margin: 0;
+  border-top: 4px solid var(--ink);
 }
 .lp-figure {
-  padding: 4px 20px 4px 0;
+  padding: 12px 20px 0 0;
+}
+.lp-figure + .lp-figure {
+  padding-left: 20px;
+  border-left: 2px solid var(--ink);
 }
 .lp-figure dt {
-  font-size: 0.85rem;
-  color: var(--ink-2);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink);
 }
 .lp-figure dd {
-  margin: 2px 0 0;
-  font-family: var(--serif);
-  font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.5rem);
-  line-height: 1.15;
+  margin: 0;
+  font-family: var(--display);
+  font-stretch: 62%;
+  font-weight: 900;
+  font-size: clamp(2.2rem, 1rem + 4.6vw, 5.2rem);
+  line-height: 1.02;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
-.lp-figure-in dd {
-  color: var(--ember-ink);
-}
-.lp-figure-out dd {
-  color: var(--forest-ink);
+.lp-figure:nth-child(n + 3) dd {
+  font-size: clamp(1.9rem, 1rem + 3vw, 3.4rem);
 }
 
 /* ---------- 3. Tiga pertanyaan ---------- */
 .lp-questions {
   padding: var(--lp-gap) 0;
 }
-.lp-questions h2,
-.lp-campaigns h2 {
-  font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.3rem);
-  margin: 0 0 32px;
-  max-width: 24ch;
+.lp-questions-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: clamp(28px, 6vw, 96px);
+  align-items: start;
+}
+.lp-questions h2 {
+  font-size: clamp(2rem, 1rem + 3.4vw, 4rem);
+  font-stretch: 66%;
+  font-weight: 900;
+  line-height: 0.98;
+  margin: 0;
+  position: sticky;
+  top: 24px;
 }
 .lp-qa {
   list-style: none;
   margin: 0;
   padding: 0;
   counter-reset: qa;
+  border-top: 4px solid var(--ink);
 }
 .lp-qa li {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 8px clamp(24px, 5vw, 72px);
-  padding: 28px 0;
-  border-top: 1px solid var(--line-strong);
+  grid-template-columns: clamp(64px, 10vw, 112px) minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 28px 0 32px;
+  border-bottom: 1px solid var(--line-strong);
   counter-increment: qa;
 }
-.lp-qa li:last-child {
-  border-bottom: 1px solid var(--line-strong);
+.lp-qa li::before {
+  content: counter(qa);
+  grid-row: 1 / span 3;
+  font-family: var(--display);
+  font-stretch: 62%;
+  font-weight: 900;
+  font-size: clamp(4rem, 2rem + 6vw, 7rem);
+  line-height: 0.8;
+  color: var(--ember);
 }
 .lp-qa h3 {
-  margin: 0;
-  font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.75rem);
-  display: flex;
-  gap: 14px;
-  align-items: baseline;
-}
-.lp-qa h3::before {
-  content: counter(qa);
-  font-family: var(--mono);
-  font-size: 0.9rem;
-  font-weight: 400;
-  color: var(--ember-ink);
+  margin: 0 0 8px;
+  font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.2rem);
+  font-stretch: 72%;
+  font-weight: 800;
 }
 .lp-qa p {
-  margin: 0 0 8px;
+  margin: 0 0 12px;
   color: var(--ink-2);
-  max-width: 58ch;
+  max-width: 54ch;
 }
 .lp-qa a {
-  grid-column: 2;
   justify-self: start;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-/* ---------- 4. Aturan (pita gelap) ---------- */
+/* ---------- 4. Aturan ---------- */
 .lp-rules {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--surface);
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
   padding: var(--lp-gap) 0;
 }
 .lp-rules-grid {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: clamp(28px, 5vw, 72px);
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: clamp(28px, 5vw, 80px);
   align-items: start;
 }
 .lp-rules h2 {
-  color: var(--paper);
-  font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.3rem);
+  font-size: clamp(1.9rem, 1rem + 2.6vw, 3.2rem);
+  font-stretch: 66%;
+  font-weight: 900;
+  line-height: 1;
   margin: 0 0 16px;
-  max-width: 18ch;
 }
 .lp-rules p {
-  color: #cfcabd;
-  max-width: 40ch;
+  color: var(--ink-2);
+  max-width: 38ch;
 }
 .lp-rule-list {
   list-style: none;
   margin: 0;
   padding: 0;
+  counter-reset: rule;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 clamp(20px, 3vw, 48px);
 }
 .lp-rule-list li {
-  padding: 16px 0;
-  border-top: 1px solid #4b534e;
-  color: #d9d4c7;
+  counter-increment: rule;
+  padding: 18px 0 20px;
+  border-top: 1px solid var(--line-strong);
+  color: var(--ink-2);
 }
-.lp-rule-list li:last-child {
-  border-bottom: 1px solid #4b534e;
+.lp-rule-list li::before {
+  content: "0" counter(rule);
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--ember-ink);
+  margin-bottom: 6px;
 }
 .lp-rule-list strong {
   display: block;
-  color: var(--paper);
-  font-family: var(--serif);
+  color: var(--ink);
+  font-family: var(--display);
+  font-stretch: 80%;
+  font-weight: 800;
+  font-size: 1.2rem;
+  line-height: 1.15;
+  margin-bottom: 4px;
+}
+/* Aturan utama: yang paling menentukan kepercayaan, jadi paling besar dan menutupi satu baris penuh. */
+.lp-rule-list li:first-child {
+  grid-column: 1 / -1;
+  border-top: 4px solid var(--ink);
+  padding: 22px 0 32px;
   font-size: 1.1rem;
-  margin-bottom: 2px;
+}
+.lp-rule-list li:first-child strong {
+  font-stretch: 66%;
+  font-weight: 900;
+  font-size: clamp(2rem, 1rem + 3.2vw, 3.8rem);
+  line-height: 1;
+  margin-bottom: 10px;
 }
 
 /* ---------- 5. Kampanye ---------- */
 .lp-campaigns {
   padding: var(--lp-gap) 0 calc(var(--lp-gap) * 0.75);
 }
+.lp-campaigns h2 {
+  font-size: clamp(2rem, 1rem + 3.4vw, 4rem);
+  font-stretch: 66%;
+  font-weight: 900;
+  line-height: 0.98;
+  margin: 0 0 28px;
+}
 .lp-campaign-list {
-  border-top: 2px solid var(--ink);
+  border-top: 4px solid var(--ink);
 }
 .lp-campaign {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) auto;
-  gap: 12px 32px;
+  gap: 12px 40px;
   align-items: center;
-  padding: 22px 0;
-  border-bottom: 1px solid var(--line);
+  padding: 26px 0;
+  border-bottom: 1px solid var(--line-strong);
 }
 .lp-campaign h3 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 2rem);
+  font-stretch: 72%;
 }
 .lp-campaign-region {
-  margin: 2px 0 0;
-  font-size: 0.9rem;
+  margin: 4px 0 0;
+  font-size: 0.92rem;
   color: var(--ink-2);
 }
 .lp-campaign-money {
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 .lp-campaign-nums {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
+  gap: 4px 24px;
   font-size: 0.95rem;
 }
 .lp-in {
   color: var(--ember-ink);
-  font-weight: 600;
+  font-weight: 700;
 }
 .lp-out {
   color: var(--forest-ink);
-  font-weight: 600;
+  font-weight: 700;
 }
 .lp-bar {
-  height: 8px;
-  background: var(--ember-soft);
-  border: 1px solid var(--line-strong);
-  border-radius: 2px;
+  height: 12px;
+  background: var(--line);
+  border-radius: var(--r-control);
   overflow: hidden;
 }
 .lp-bar span {
@@ -354,8 +626,128 @@ html {
 .lp-campaign .btn {
   white-space: nowrap;
 }
+.lp-campaign[hidden] {
+  display: none;
+}
+.lp-campaign .dz {
+  margin-bottom: 6px;
+}
+
+/* Saringan jenis bencana */
+.lp-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+.lp-chip {
+  --dz: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--r-control);
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.lp-chip.dz-karhutla, .lp-chip.dz-gempa, .lp-chip.dz-tsunami, .lp-chip.dz-longsor, .lp-chip.dz-banjir, .lp-chip.dz-erupsi {
+  --dz: inherit;
+}
+.lp-chip::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--dz);
+}
+.lp-chip.dz-karhutla::before { background: #d9380f; }
+.lp-chip.dz-gempa::before { background: #6b6257; }
+.lp-chip.dz-tsunami::before { background: #0e7383; }
+.lp-chip.dz-longsor::before { background: #8a5a2b; }
+.lp-chip.dz-banjir::before { background: #2f5fa8; }
+.lp-chip.dz-erupsi::before { background: #9d2a20; }
+.lp-chip:hover {
+  border-color: var(--ink);
+}
+.lp-chip:active {
+  transform: translateY(1px);
+}
+.lp-chip[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.lp-chip[aria-pressed="true"]::before {
+  outline: 2px solid #fff;
+}
+.lp-chip-n {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  opacity: 0.8;
+}
 .lp-empty {
   padding: 24px 0;
+  color: var(--ink-2);
+}
+
+/* ---------- 5b. Bukti on-chain ---------- */
+.lp-chain {
+  padding: 0 0 var(--lp-gap);
+}
+.lp-chain-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: clamp(24px, 5vw, 80px);
+  align-items: start;
+}
+.lp-chain h2 {
+  font-size: clamp(1.8rem, 1rem + 2.2vw, 3rem);
+  font-stretch: 66%;
+  font-weight: 900;
+  line-height: 1;
+  margin: 0 0 14px;
+}
+.lp-chain p {
+  color: var(--ink-2);
+  max-width: 38ch;
+}
+.lp-chain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 4px solid var(--ink);
+}
+.lp-chain-list li {
+  border-bottom: 1px solid var(--line-strong);
+}
+.lp-chain-list a {
+  display: grid;
+  grid-template-columns: minmax(150px, 2fr) minmax(0, 5fr);
+  gap: 6px 20px;
+  align-items: baseline;
+  padding: 18px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.lp-chain-list a:hover .lp-chain-value {
+  color: var(--ember-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+.lp-chain-label {
+  font-family: var(--display);
+  font-stretch: 78%;
+  font-weight: 800;
+  font-size: 1.25rem;
+}
+.lp-chain-value {
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
   color: var(--ink-2);
 }
 
@@ -365,18 +757,20 @@ html {
 }
 .lp-limits-grid {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
   gap: clamp(24px, 5vw, 72px);
-  padding: 40px 32px;
+  padding: clamp(28px, 4vw, 48px);
   background: var(--surface);
-  border: 1px solid var(--line-strong);
+  border: 4px solid var(--ink);
   border-radius: var(--r-panel);
   max-width: calc(var(--wrap) - 40px);
 }
 .lp-limits h2 {
-  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+  font-size: clamp(1.8rem, 1rem + 2.2vw, 3rem);
+  font-stretch: 66%;
+  font-weight: 900;
+  line-height: 1;
   margin: 0;
-  max-width: 16ch;
 }
 .lp-limits p {
   max-width: 62ch;
@@ -385,30 +779,39 @@ html {
   margin-bottom: 0;
 }
 
-/* ---------- 7. Penutup ---------- */
+/* ---------- 7. Penutup (gelap) ---------- */
 .lp-close {
-  border-top: 2px solid var(--ink);
-  padding: 48px 0 56px;
+  background: var(--ink);
+  color: var(--on-dark);
+  padding: clamp(48px, 7vw, 96px) 0;
 }
 .lp-close-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: end;
   justify-content: space-between;
-  gap: 24px;
+  gap: 28px 40px;
 }
 .lp-close h2 {
   margin: 0;
-  max-width: 26ch;
-  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.1rem);
+  max-width: 14ch;
+  color: #fff;
+  font-size: clamp(2.4rem, 1rem + 5vw, 5.6rem);
+  font-stretch: 62%;
+  font-weight: 900;
+  line-height: 0.96;
 }
 
 /* ---------- Footer ---------- */
 .lp-footer {
-  border-top: 1px solid var(--line);
-  padding: 22px 0 28px;
+  background: var(--ink);
+  border-top: 1px solid var(--dark-line);
+  padding: 22px 0 30px;
   font-size: 0.88rem;
-  color: var(--ink-2);
+  color: var(--on-dark-2);
+}
+.lp-footer a {
+  color: #fff;
 }
 .lp-footer-row {
   display: grid;
@@ -420,14 +823,26 @@ html {
 
 /* ---------- Responsif ---------- */
 @media (max-width: 960px) {
-  .lp-hero-grid,
+  .lp-questions-grid,
+  .lp-chain-grid,
   .lp-rules-grid,
   .lp-limits-grid {
     grid-template-columns: 1fr;
   }
+  .lp-questions h2 {
+    position: static;
+  }
   .lp-figures {
     grid-template-columns: 1fr 1fr;
-    row-gap: 18px;
+    row-gap: 0;
+  }
+  .lp-figure:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .lp-figure:nth-child(n + 3) {
+    margin-top: 16px;
+    border-top: 2px solid var(--ink);
   }
   .lp-campaign {
     grid-template-columns: 1fr;
@@ -435,19 +850,79 @@ html {
   .lp-campaign .btn {
     justify-self: start;
   }
+  /* Lima titik jadi tegak (tata letak biasa) agar teks tidak terjepit. */
+  html:not(.is-scrolly) .lp-trace {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  html:not(.is-scrolly) .lp-trace li {
+    padding: 0 0 28px 40px;
+  }
+  html:not(.is-scrolly) .lp-trace li::before {
+    top: 4px;
+  }
+  html:not(.is-scrolly) .lp-trace li::after {
+    display: block;
+    left: 7px;
+    right: auto;
+    top: 26px;
+    bottom: 0;
+    border-top: 0;
+    border-left: 2px dotted #6b6e68;
+  }
+  html:not(.is-scrolly) .lp-trace li:last-child {
+    padding-bottom: 0;
+  }
 }
 @media (max-width: 760px) {
+  html.is-scrolly .lp-zone {
+    left: 12px;
+    top: 12px;
+    max-width: calc(100% - 150px);
+    padding: 8px 10px;
+  }
+  .lp-zone-note {
+    display: none;
+  }
+  html.is-scrolly .lp-sound:not([hidden]) {
+    right: 12px;
+    top: 12px;
+    padding: 0 12px;
+  }
+  html.is-scrolly .lp-progress,
+  html.is-scrolly .lp-scroll-hint {
+    display: none;
+  }
+  html.is-scrolly .lp-beat {
+    left: 16px;
+    bottom: 20px;
+    width: calc(100% - 32px);
+  }
+  html.is-scrolly .lp-trace li {
+    padding: 16px 18px 18px;
+  }
+  html.is-scrolly .lp-beat-0 h1 {
+    font-size: clamp(2.3rem, 12vw, 3.6rem);
+    margin-bottom: 14px;
+  }
+  html.is-scrolly .lp-lede {
+    font-size: 1.02rem;
+    margin-bottom: 16px;
+  }
+  html.is-scrolly .lp-note {
+    display: none;
+  }
+  .lp-scrim {
+    background: linear-gradient(0deg, rgba(10, 11, 9, 0.9) 0%, rgba(10, 11, 9, 0.62) 46%, rgba(10, 11, 9, 0.1) 100%);
+  }
   .lp-nav {
     display: none;
   }
   .lp-open {
     margin-left: auto;
   }
-  .lp-qa li {
+  .lp-rule-list {
     grid-template-columns: 1fr;
-  }
-  .lp-qa a {
-    grid-column: 1;
   }
   .lp-limits-grid {
     padding-left: 20px;
@@ -459,25 +934,40 @@ html {
   }
 }
 @media (max-width: 420px) {
-  .lp-trace {
-    padding: 22px 16px 22px 44px;
-  }
-  .lp-trace::before {
-    left: 22px;
-  }
-  .lp-trace li::before {
-    left: -29px;
-  }
   .lp-actions .btn {
     width: 100%;
   }
+  .lp-qa li {
+    grid-template-columns: 1fr;
+  }
+  .lp-qa li::before {
+    grid-row: auto;
+    font-size: 4rem;
+    margin-bottom: 8px;
+  }
+}
+
+/* Muncul saat digulir: hanya bila JavaScript menandai elemen, dan tidak untuk pengguna yang meminta gerak dikurangi. */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .lp-trace::before {
-    animation: none;
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  #scene {
+    transition: none;
   }
 }

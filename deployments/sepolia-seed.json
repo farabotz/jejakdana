@@ -1,0 +1,199 @@
+{
+  "network": "sepolia",
+  "address": "0xab3a08a1dcbfC17bF59a93C3Ee63955F30EEF0a3",
+  "recipients": {
+    "Posko Desa Kuala Panduk": "0x0D320b12Fc75e996209954e714aF698b27329f47",
+    "Masyarakat Peduli Api Desa Garantung": "0x5804d91dE6de992fDf550F7d5024133e3BA03834",
+    "CV Napas Sehat Logistik": "0x0146DD27938Eb3bd045Fc27906777661332edF58",
+    "Keluarga Bapak Sutrisno": "0xe74F376601B80A5638D71E3e758C036c84C953dC",
+    "Klinik Pratama Desa Pedamaran": "0x547Eda9c8D90930EfA6eE1463694B57Cd9536E5E"
+  },
+  "donors": [
+    "0x4d2125bE8B0d3598E52D98261ABb6A8bC1aEc655",
+    "0x3cA2AF7b7886AAA108e214Ad0E449139caf7b792",
+    "0x54302FdA13715140a2c40f244F179683fb3EaF91",
+    "0xA288Cd7eFB1E4bF7135C25f5abCc67E82489D39b"
+  ],
+  "txs": [
+    {
+      "id": "fund_vendor",
+      "label": "danai vendor",
+      "hash": "0x0e0d79d042e4a70a783fa5d6077aa85356560a62b2626d48a80108db8ab7041c",
+      "block": 12276291
+    },
+    {
+      "id": "fund_posko",
+      "label": "danai posko",
+      "hash": "0xf1d93abf18b5da0daf16799b8582e85a2d7aea70173b3ebdcdfaa6704e2f4401",
+      "block": 12276292
+    },
+    {
+      "id": "fund_penyintas",
+      "label": "danai penyintas",
+      "hash": "0x7842176b49c443ed8118436b88e528b6f51c24ac03fda9c5a8ae124474b564df",
+      "block": 12276293
+    },
+    {
+      "id": "fund_d1",
+      "label": "danai d1",
+      "hash": "0x8eb786ddc1136719271d68db0ce6e48fce17765c7814310386b59adb77425493",
+      "block": 12276294
+    },
+    {
+      "id": "fund_d2",
+      "label": "danai d2",
+      "hash": "0x9770ca2559d70c3c3722c383fd7e41bbcdd287171f9c24511dbf1d8a339d48e0",
+      "block": 12276295
+    },
+    {
+      "id": "fund_d3",
+      "label": "danai d3",
+      "hash": "0xb68ea440fe10494991b006e635fe3a23c12ac5109b47a3d8ced45c2c1ca8545f",
+      "block": 12276296
+    },
+    {
+      "id": "fund_d4",
+      "label": "danai d4",
+      "hash": "0x69648eff5ac08ec545d4b2cb7351d5bb9f1b3c340f4b594c47c2821dc3814c6c",
+      "block": 12276297
+    },
+    {
+      "id": "reg_posko",
+      "label": "daftar penerima Posko Desa Kuala Panduk",
+      "hash": "0x2351d6a6f53b73e0fc822091909d894f52def6f7419c050c7cd2037b72f50678",
+      "block": 12276298
+    },
+    {
+      "id": "reg_relawan",
+      "label": "daftar penerima Masyarakat Peduli Api Desa Garantung",
+      "hash": "0x42da1edeb0fde0757dc443eaaa3a0a7d6785e58d4e4661e0e08ad53b1d196be1",
+      "block": 12276299
+    },
+    {
+      "id": "reg_vendor",
+      "label": "daftar penerima CV Napas Sehat Logistik",
+      "hash": "0x64f1982cd58a2f8247ddcb511326e673d17612410174d1c8a40e34370cb76cdc",
+      "block": 12276300
+    },
+    {
+      "id": "reg_penyintas",
+      "label": "daftar penerima Keluarga Bapak Sutrisno",
+      "hash": "0x989bb51bfb46a4f0c9a5f3fa1b4f748d2f36f9a0ac5228ee8fc511b2102c874c",
+      "block": 12276301
+    },
+    {
+      "id": "reg_klinik",
+      "label": "daftar penerima Klinik Pratama Desa Pedamaran",
+      "hash": "0x0347f0847332c1b5657caa2064fd99272f0957fe2faf6fbaed66e4d3cbbbc74b",
+      "block": 12276302
+    },
+    {
+      "id": "s0",
+      "label": "donasi 1.5/1000 ETH kampanye 0",
+      "hash": "0xf8b35defd45aaea5b79ca48487c96eb5f212347b77bd32c5a1bbede17fcf30ad",
+      "block": 12276303
+    },
+    {
+      "id": "s1",
+      "label": "donasi 0.8/1000 ETH kampanye 0",
+      "hash": "0x2de12542e1e973783810076cfd41fa9e6aa92fb58b098dafb5e11ea7f7173ff8",
+      "block": 12276317
+    },
+    {
+      "id": "s2",
+      "label": "donasi 1.2/1000 ETH kampanye 1",
+      "hash": "0x52ff0d69109e77cfafb5e3f4b10db5a83ffbb88660e323f23f3d94aa0f166ec3",
+      "block": 12276318
+    },
+    {
+      "id": "s3",
+      "label": "donasi 0.6/1000 ETH kampanye 2",
+      "hash": "0xafae0fd96b0245f75af4a43a22b80f0f93d3776c5101a3307c13240b5b83b846",
+      "block": 12276319
+    },
+    {
+      "id": "s4",
+      "label": "donasi 0.5/1000 ETH kampanye 0",
+      "hash": "0x6d0e85624e8c7cede64e852838d3c3a8479ea5ba5349b4d62381be1c9f0936c4",
+      "block": 12276320
+    },
+    {
+      "id": "s5",
+      "label": "donasi 0.7/1000 ETH kampanye 2",
+      "hash": "0x2eee9291bdd9eb1e6c6999c5f3aa8e777544e7d965948209d7ef916344db41e1",
+      "block": 12276321
+    },
+    {
+      "id": "s6",
+      "label": "donasi 0.4/1000 ETH kampanye 1",
+      "hash": "0x36ce0d095986c2c3769d2cb9edf6073c964747473345f11b2a9ffbcb543132ac",
+      "block": 12276322
+    },
+    {
+      "id": "s7",
+      "label": "penyaluran 1.2/1000 ETH -> vendor",
+      "hash": "0x360036bf8a0ae685e7a3af279c4eee7490f06719fcdf23d2b78ea3394f951741",
+      "block": 12276323
+    },
+    {
+      "id": "s8",
+      "label": "penyaluran 0.9/1000 ETH -> posko",
+      "hash": "0xea653e89b4c16711df09e23fbe1f41513e1a045438c2d126a056c910d3676f17",
+      "block": 12276324
+    },
+    {
+      "id": "s9",
+      "label": "konfirmasi penyaluran #0",
+      "hash": "0xdf5d45e4aeb9b4b3754ce040e7ff4b792caeab40f1ac9e3342b1c10b23b51436",
+      "block": 12276325
+    },
+    {
+      "id": "s10",
+      "label": "donasi 0.3/1000 ETH kampanye 0",
+      "hash": "0xba605b578c3aedccbcba1d0a676c7b02c0413191f9152f08c4086d64ef6649cb",
+      "block": 12276326
+    },
+    {
+      "id": "s11",
+      "label": "penyaluran 1.0/1000 ETH -> relawan",
+      "hash": "0x77feb4cc5e20696d46a5d6502be093547370853b0be370d074f72b82f87ea585",
+      "block": 12276349
+    },
+    {
+      "id": "s12",
+      "label": "konfirmasi penyaluran #1",
+      "hash": "0xa807d88d5c1c23e62eefd293e87cfbdec976e16db13da38159242c6ab62af1bd",
+      "block": 12276350
+    },
+    {
+      "id": "s13",
+      "label": "penyaluran 0.5/1000 ETH -> penyintas",
+      "hash": "0x7442b991a393d628eceff6041e29a609a4b3409d17e0fb7a8375102896834b50",
+      "block": 12276351
+    },
+    {
+      "id": "s14",
+      "label": "tutup kampanye #2",
+      "hash": "0xb66dc47e7b6517765349d153e1701e770635a63efedfad2cfd783e8427b937bf",
+      "block": 12276352
+    },
+    {
+      "id": "s15",
+      "label": "konfirmasi penyaluran #3",
+      "hash": "0xbfac7d43a8df35080357d3814ca7fd11e1168518145dd32f4800e14c26f1741a",
+      "block": 12276353
+    },
+    {
+      "id": "s16",
+      "label": "penyaluran 0.4/1000 ETH -> klinik",
+      "hash": "0x4b1a4c96cf5f90ee78f7a17f302d35b0d6a1a0caa6d17a5e9a6c1dfc41b7c7f2",
+      "block": 12276354
+    },
+    {
+      "id": "s17",
+      "label": "donasi 0.25/1000 ETH kampanye 1",
+      "hash": "0x269ceac9c03b056d083eba007466a7e79b19be557c05a4915fa6cceaa0e2cfd8",
+      "block": 12276355
+    }
+  ]
+}

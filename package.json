@@ -2,7 +2,7 @@
   "name": "jejakdana",
   "version": "1.0.0",
   "private": true,
-  "description": "JejakDana — platform donasi transparan untuk penyintas bencana kebakaran hutan dan lahan (karhutla) di Ethereum Sepolia",
+  "description": "JejakDana — platform donasi transparan untuk penyintas bencana (karhutla, gempa bumi, tsunami, tanah longsor, banjir) di Ethereum Sepolia",
   "license": "MIT",
   "scripts": {
     "compile": "hardhat compile",

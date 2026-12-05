@@ -13,7 +13,7 @@ const ALLOWED_CHAINS = {
   11155111: {
     name: "sepolia",
     label: "Ethereum Sepolia",
-    rpcUrl: process.env.PUBLIC_SEPOLIA_RPC || "https://ethereum-sepolia-rpc.publicnode.com",
+    rpcUrl: process.env.PUBLIC_SEPOLIA_RPC || "https://sepolia.gateway.tenderly.co",
     explorerUrl: "https://sepolia.etherscan.io",
   },
 };

@@ -13,7 +13,7 @@ export async function render(ctx) {
     html`
       <header class="page-head">
         <h1>Cara kerja dan batasan</h1>
-        <p class="lede">JejakDana mencatat aliran dana donasi karhutla di blockchain Ethereum, sehingga siapa pun bisa memeriksa
+        <p class="lede">JejakDana mencatat aliran dana donasi bencana (karhutla, gempa bumi, tsunami, tanah longsor, banjir) di blockchain Ethereum, sehingga siapa pun bisa memeriksa
           ke mana dana pergi tanpa harus percaya pada satu pihak.</p>
       </header>
 

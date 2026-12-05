@@ -111,7 +111,7 @@ test.describe("mode publik tanpa MetaMask", () => {
 
   test("keyboard: skip link, navigasi Tab/Enter, dan buka verifikasi bukti", async ({ page }) => {
     await page.goto("/app.html#/");
-    await expect(page.getByTestId("campaign-row")).toHaveCount(3);
+    await expect(page.getByTestId("campaign-row")).toHaveCount(expected.campaignCount);
     await page.keyboard.press("Tab");
     await expect(page.locator(".skip-link")).toBeFocused();
     await page.keyboard.press("Enter");

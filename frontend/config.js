@@ -8,7 +8,7 @@ export const CONFIG = {
   "address": "0xab3a08a1dcbfC17bF59a93C3Ee63955F30EEF0a3",
   "deployBlock": 12273667,
   "deployTx": "0x4c63db20c9dbaef77a9b590aa4dd02bca6450a50b6c5a6dba499af19a922f09e",
-  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "rpcUrl": "https://sepolia.gateway.tenderly.co",
   "explorerUrl": "https://sepolia.etherscan.io",
   "deployedAt": "2026-12-05T03:55:47.892Z",
   "abi": [

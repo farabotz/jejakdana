@@ -1,0 +1,12 @@
+NOTA PEMBELIAN : DATA DEMO JEJAKDANA (fiktif)
+Nomor      : TSB/2026/11/0087
+Penjual    : CV Tenda Sigap, Makassar
+Pembeli    : Kampanye Gempa Bumi Sulawesi Barat 2026 (pengelola)
+Tujuan kirim: Posko Pengungsi Kelurahan Rangas, Mamuju
+
+   40 unit  Tenda keluarga 4x6 m
+  120 lembar Terpal 4x6 m
+  200 lembar Selimut
+
+Dibayar lewat penyaluran JejakDana.
+File ini dipakai untuk demo verifikasi hash bukti.

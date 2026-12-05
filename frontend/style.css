@@ -1,39 +1,74 @@
 /* JejakDana
    Arah desain (alasan tertulis):
-   - Kertas hangat + tinta gelap: halaman dibaca seperti arsip/catatan publik, bukan dashboard teknologi.
-   - Oranye bara = dana MASUK (donasi), hijau hutan = dana KELUAR/terkonfirmasi. Warna membawa makna, tidak dipakai sebagai hiasan.
-   - Judul serif sistem (Palatino/Iowan): nada dokumen resmi, tanpa unduhan font. Badan sans sistem untuk keterbacaan di HP.
-   - Angka tabular agar kolom nominal sejajar; monospace hanya untuk alamat/hash supaya mudah dibandingkan karakter per karakter.
-   - Motif identitas: garis "jejak" bertitik (alur di beranda, timeline penyaluran) dan pita aliran dana.
-   - Tema terang tetap: halaman dibaca seperti dokumen publik, sering di HP di luar ruangan.
-   - Bayangan hanya pada toast (melayang di atas konten). Radius kecil 6px untuk kontrol, 10px untuk panel. */
+   - Bahasa visual "lembar bukti bencana": arang dan abu-abu netral, bukan kertas krem yang terlalu umum.
+     Arang dan abu datang dari subjeknya (bekas api, puing, dan lumpur).
+   - Bara oranye-merah = dana MASUK dan aksi donasi. Hijau lumut = dana KELUAR/terkonfirmasi. Warna membawa makna, bukan hiasan.
+     Satu bara terang (--signal) dipakai di satu tempat saja: pita angka di beranda dan penekanan judul.
+   - Judul: Archivo condensed tebal (nada papan pengumuman darurat dan koran), badan Public Sans (dirancang untuk situs layanan
+     publik), monospace IBM Plex Mono hanya untuk alamat dan hash agar bisa dibandingkan karakter per karakter. Font di-host sendiri.
+   - Angka tabular agar kolom nominal sejajar.
+   - Motif identitas: garis jejak dengan titik persegi (lima titik pencatatan di beranda, timeline penyaluran) dan pita aliran dana.
+   - Header dan penutup gelap (arang) membingkai isi yang terang; isi dibaca di HP di luar ruangan, jadi tetap terang.
+   - Bayangan hanya pada toast. Radius kecil dan tegas (2px kontrol, 4px panel) agar terasa seperti dokumen, bukan aplikasi gelembung. */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("fonts/archivo-500-900.woff2") format("woff2");
+  font-weight: 500 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Public Sans";
+  src: url("fonts/public-sans-400-700.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("fonts/plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("fonts/plex-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
 
 :root {
-  --paper: #f5f1e9;
-  --surface: #fffcf6;
-  --ink: #1d2320;
-  --ink-2: #4b534e;
-  --line: #d8d1c3;
-  --line-strong: #b9b09f;
+  --paper: #e6e7e3;
+  --surface: #f5f6f3;
+  --ink: #121411;
+  --ink-2: #484b45;
+  --line: #c9cbc5;
+  --line-strong: #8f928b;
 
-  --ember: #b04419;
-  --ember-ink: #8f3511;
-  --ember-soft: #f7e3d6;
+  --ember: #d9380f;
+  --ember-ink: #a82a08;
+  --ember-soft: #f3d8cd;
+  --signal: #ff5a26;
 
-  --forest: #2b5a42;
-  --forest-ink: #214733;
-  --forest-soft: #e1ebe3;
+  --forest: #1d6b45;
+  --forest-ink: #14502f;
+  --forest-soft: #d3e5da;
 
   --danger: #9d2a20;
   --danger-soft: #f6e0dc;
 
-  --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
-  --sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  --on-dark: #f2f3ef;
+  --on-dark-2: #b9bdb6;
+  --dark-line: #3a3d38;
 
-  --r-control: 6px;
-  --r-panel: 10px;
-  --wrap: 1120px;
+  --display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --serif: var(--display);
+  --sans: "Public Sans", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+
+  --r-control: 2px;
+  --r-panel: 4px;
+  --wrap: 1200px;
 }
 
 *,
@@ -64,13 +99,17 @@ main {
 h1,
 h2,
 h3 {
-  font-family: var(--serif);
-  font-weight: 600;
-  line-height: 1.2;
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: 78%;
+  line-height: 1.08;
+  letter-spacing: 0;
+  word-spacing: 0.08em;
   color: var(--ink);
 }
 h1 {
-  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.6rem);
+  font-size: clamp(2.2rem, 1.4rem + 3.4vw, 3.8rem);
+  font-stretch: 70%;
   margin: 0 0 0.5rem;
   max-width: 22ch;
 }
@@ -78,11 +117,13 @@ h1:focus {
   outline: none;
 }
 h2 {
-  font-size: 1.45rem;
+  font-size: 1.75rem;
   margin: 2.5rem 0 0.75rem;
 }
 h3 {
-  font-size: 1.1rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-stretch: 88%;
   margin: 1.5rem 0 0.5rem;
 }
 p {
@@ -90,11 +131,13 @@ p {
 }
 
 a {
-  color: var(--forest-ink);
-  text-underline-offset: 2px;
+  color: var(--ink);
+  text-decoration-color: var(--ember);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 a:hover {
-  color: var(--ink);
+  color: var(--ember-ink);
 }
 
 .wrap {
@@ -159,8 +202,16 @@ button:disabled {
 /* Header ----------------------------------------------------------- */
 
 .site-header {
-  border-bottom: 1px solid var(--line);
-  background: var(--paper);
+  background: var(--ink);
+  color: var(--on-dark);
+}
+.site-header :focus-visible,
+.lp-header :focus-visible,
+.lp-hero :focus-visible,
+.lp-close :focus-visible,
+.lp-footer :focus-visible,
+.site-footer :focus-visible {
+  outline-color: #fff;
 }
 .header-row {
   display: flex;
@@ -170,16 +221,17 @@ button:disabled {
   flex-wrap: wrap;
 }
 .wordmark {
-  font-family: var(--serif);
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.7rem;
+  font-weight: 900;
+  font-stretch: 75%;
+  color: #fff;
   text-decoration: none;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   padding: 6px 0;
 }
 .wordmark span {
-  color: var(--forest);
+  color: var(--signal);
 }
 .site-nav {
   display: flex;
@@ -197,7 +249,7 @@ button:disabled {
   flex-wrap: wrap;
 }
 .nav-roles {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--dark-line);
   padding-left: 8px !important;
 }
 .site-nav a {
@@ -205,21 +257,22 @@ button:disabled {
   align-items: center;
   min-height: 44px;
   padding: 0 10px;
-  color: var(--ink);
+  color: var(--on-dark-2);
   text-decoration: none;
   border-radius: var(--r-control);
 }
 .site-nav a:hover {
-  background: var(--surface);
-  text-decoration: underline;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
 }
 .site-nav a[aria-current="page"] {
-  font-weight: 600;
-  box-shadow: inset 0 -3px 0 var(--forest);
+  font-weight: 700;
+  color: #fff;
+  box-shadow: inset 0 -3px 0 var(--signal);
   border-radius: 0;
 }
 .nav-roles a {
-  color: var(--forest-ink);
+  color: #ffc7b3;
 }
 .nav-toggle {
   display: none;
@@ -232,8 +285,8 @@ button:disabled {
 }
 .net-badge {
   font-size: 0.82rem;
-  color: var(--ink-2);
-  border: 1px solid var(--line-strong);
+  color: var(--on-dark-2);
+  border: 1px solid #5c5f59;
   border-radius: var(--r-control);
   padding: 3px 8px;
   white-space: nowrap;
@@ -243,6 +296,19 @@ button:disabled {
   border-color: var(--danger);
   background: var(--danger-soft);
 }
+/* Tombol netral di atas latar gelap (header, beranda, penutup). */
+.site-header .btn.btn-quiet,
+.btn.btn-ghost {
+  background: transparent;
+  color: #fff;
+  border-color: #8f928b;
+}
+.site-header .btn.btn-quiet:hover:not(:disabled),
+.btn.btn-ghost:hover:not(:disabled) {
+  background: #fff;
+  color: var(--ink);
+  border-color: #fff;
+}
 
 /* Tombol ----------------------------------------------------------- */
 
@@ -251,11 +317,11 @@ button:disabled {
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 18px;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   border-radius: var(--r-control);
-  border: 1px solid var(--ink);
+  border: 2px solid var(--ink);
   background: var(--surface);
   color: var(--ink);
   text-decoration: none;
@@ -407,7 +473,7 @@ button:disabled {
   width: 9px;
   height: 9px;
   margin-top: -4.5px;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--forest);
 }
 .trail li:first-child::before {
@@ -425,7 +491,7 @@ button:disabled {
 .ledger-strip {
   display: grid;
   grid-template-columns: 1.3fr 1.3fr 1fr 1fr;
-  border-top: 2px solid var(--ink);
+  border-top: 4px solid var(--ink);
   border-bottom: 1px solid var(--line);
   margin: 28px 0 8px;
 }
@@ -444,13 +510,15 @@ button:disabled {
   color: var(--ink-2);
 }
 .figure-value {
-  font-family: var(--serif);
-  font-size: 1.6rem;
-  font-weight: 600;
+  font-family: var(--display);
+  font-stretch: 70%;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.1;
 }
 .figure-in .figure-value,
 .figure-out .figure-value {
-  font-size: clamp(1.7rem, 1.3rem + 1.6vw, 2.3rem);
+  font-size: clamp(2.2rem, 1.5rem + 2.4vw, 3.4rem);
 }
 .figure-in .figure-value {
   color: var(--ember-ink);
@@ -526,10 +594,10 @@ button:disabled {
 }
 
 .trace-bar {
-  height: 10px;
-  border-radius: 5px;
-  background: repeating-linear-gradient(-45deg, var(--surface) 0 4px, var(--line) 4px 6px);
-  border: 1px solid var(--line-strong);
+  height: 12px;
+  border-radius: var(--r-control);
+  background: var(--line);
+  border: 0;
   overflow: hidden;
   min-width: 80px;
 }
@@ -610,7 +678,7 @@ button:disabled {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 24px 0 0;
-  border-top: 2px solid var(--ink);
+  border-top: 4px solid var(--ink);
   border-bottom: 1px solid var(--line);
 }
 .stat {
@@ -626,9 +694,11 @@ button:disabled {
 }
 .stat dd {
   margin: 0;
-  font-family: var(--serif);
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-family: var(--display);
+  font-stretch: 72%;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.15;
 }
 .stat-in dd {
   color: var(--ember-ink);
@@ -745,7 +815,7 @@ button:disabled {
   left: 7px;
   top: 8px;
   bottom: 8px;
-  border-left: 2px dotted var(--line-strong);
+  border-left: 2px solid var(--ink);
 }
 .trace-item {
   position: relative;
@@ -762,9 +832,9 @@ button:disabled {
   top: 20px;
   width: 14px;
   height: 14px;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--paper);
-  border: 3px solid var(--forest);
+  border: 3px solid var(--ink);
 }
 .trace-head {
   display: flex;
@@ -779,9 +849,10 @@ button:disabled {
   font-weight: 600;
 }
 .trace-amount {
-  font-family: var(--serif);
-  font-size: 1.3rem;
-  font-weight: 600;
+  font-family: var(--display);
+  font-stretch: 75%;
+  font-size: 1.7rem;
+  font-weight: 800;
   color: var(--forest-ink);
   white-space: nowrap;
 }
@@ -1091,10 +1162,13 @@ textarea {
 
 .site-footer {
   margin-top: 64px;
-  border-top: 1px solid var(--line);
-  padding: 24px 0 32px;
+  background: var(--ink);
+  padding: 28px 0 36px;
   font-size: 0.9rem;
-  color: var(--ink-2);
+  color: var(--on-dark-2);
+}
+.site-footer a {
+  color: #fff;
 }
 .footer-row p {
   margin-bottom: 6px;
@@ -1184,15 +1258,15 @@ textarea {
     padding: 0 14px;
     font: inherit;
     font-weight: 600;
-    background: var(--surface);
-    border: 1px solid var(--line-strong);
+    background: transparent;
+    border: 2px solid #8f928b;
     border-radius: var(--r-control);
-    color: var(--ink);
+    color: #fff;
     margin-left: auto;
   }
   .nav-toggle[aria-expanded="true"] {
-    background: var(--ink);
-    color: #fff;
+    background: #fff;
+    color: var(--ink);
   }
   .site-nav {
     display: none;
@@ -1200,7 +1274,7 @@ textarea {
     flex-basis: 100%;
     flex-direction: column;
     align-items: stretch;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--dark-line);
     padding: 6px 0;
   }
   .site-nav.open {
@@ -1211,11 +1285,11 @@ textarea {
   }
   .nav-roles {
     border-left: 0;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--dark-line);
     padding: 6px 0 0 !important;
   }
   .site-nav a[aria-current="page"] {
-    box-shadow: inset 3px 0 0 var(--forest);
+    box-shadow: inset 3px 0 0 var(--signal);
   }
   .wallet-area {
     order: 4;
@@ -1338,4 +1412,40 @@ textarea {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* Jenis bencana: kotak warna + teks (tidak bergantung pada warna saja). Warna hanya penanda kategori. */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.dz {
+  --dz: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.dz::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--dz);
+  flex: none;
+}
+.dz-karhutla { --dz: #d9380f; }
+.dz-gempa { --dz: #6b6257; }
+.dz-tsunami { --dz: #0e7383; }
+.dz-longsor { --dz: #8a5a2b; }
+.dz-banjir { --dz: #2f5fa8; }
+.dz-erupsi { --dz: #9d2a20; }
+.page-head .dz {
+  display: flex;
 }

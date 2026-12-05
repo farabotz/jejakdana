@@ -1,0 +1,10 @@
+{
+  "title": "Gempa Bumi Sulawesi Barat 2026",
+  "jenis": "gempa",
+  "description": "Kampanye contoh. Gempa merobohkan rumah dan sekolah di Mamuju. Dana dipakai untuk tenda keluarga, terpal, selimut, dan dapur umum bagi pengungsi.",
+  "needs": [
+    "Tenda keluarga",
+    "Terpal dan selimut",
+    "Dapur umum pengungsi"
+  ]
+}

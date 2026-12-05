@@ -1,0 +1,9 @@
+KUITANSI SEWA ALAT BERAT : DATA DEMO JEJAKDANA (fiktif)
+Penerima: Tim Relawan Tanggap Longsor Desa Pandanarum, Banjarnegara
+
+  Sewa ekskavator 1 unit x 3 hari
+  BBM alat berat (solar) 300 liter
+  Operator 2 orang x 3 hari
+
+Dipakai untuk membuka akses jalan desa yang tertimbun longsor.
+File ini dipakai untuk demo verifikasi hash bukti.

@@ -37,6 +37,10 @@ const campaigns = [
     metadataFile: "kampanye/sumsel.json",
     manager: "managerSumsel",
   },
+  { title: "Gempa Bumi Sulawesi Barat 2026", region: "Mamuju, Sulawesi Barat", metadataFile: "kampanye/gempa-sulbar.json", manager: "managerRiau" },
+  { title: "Tsunami Pesisir Selatan Banten 2026", region: "Pandeglang, Banten", metadataFile: "kampanye/tsunami-banten.json", manager: "managerRiau" },
+  { title: "Tanah Longsor Banjarnegara 2026", region: "Banjarnegara, Jawa Tengah", metadataFile: "kampanye/longsor-banjarnegara.json", manager: "managerKalteng" },
+  { title: "Banjir Demak 2026", region: "Demak, Jawa Tengah", metadataFile: "kampanye/banjir-demak.json", manager: "managerKalteng" },
 ];
 
 const recipients = [

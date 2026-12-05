@@ -1,0 +1,8 @@
+KUITANSI : DATA DEMO JEJAKDANA (fiktif)
+Penerima: Dapur Umum Relawan Pesisir Sumur, Pandeglang
+
+  Air bersih tangki 12.000 liter (6 kali kirim)
+  Makanan siap saji 600 paket
+
+Dibagikan ke warga pesisir yang rumahnya rusak terkena tsunami.
+File ini dipakai untuk demo verifikasi hash bukti.

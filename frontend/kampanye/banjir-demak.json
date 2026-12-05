@@ -1,0 +1,10 @@
+{
+  "title": "Banjir Demak 2026",
+  "jenis": "banjir",
+  "description": "Kampanye contoh. Tanggul jebol dan banjir merendam desa-desa di Demak. Dana dipakai untuk perahu evakuasi, sembako, dan layanan kesehatan pascabanjir.",
+  "needs": [
+    "Perahu evakuasi",
+    "Paket sembako",
+    "Layanan kesehatan"
+  ]
+}

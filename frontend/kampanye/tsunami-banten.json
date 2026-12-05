@@ -1,0 +1,10 @@
+{
+  "title": "Tsunami Pesisir Selatan Banten 2026",
+  "jenis": "tsunami",
+  "description": "Kampanye contoh. Gelombang tsunami merusak permukiman nelayan di Sumur, Pandeglang. Dana dipakai untuk air bersih, makanan siap saji, dan perbaikan perahu nelayan.",
+  "needs": [
+    "Air bersih",
+    "Makanan siap saji",
+    "Perbaikan perahu nelayan"
+  ]
+}

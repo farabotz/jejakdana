@@ -1,9 +1,9 @@
 # JejakDana
 
-Platform donasi transparan untuk penyintas bencana kebakaran hutan dan lahan (karhutla). Semua aliran dana dicatat di blockchain Ethereum (Sepolia), sehingga siapa pun, tanpa login dan tanpa wallet, bisa melacak:
+Platform donasi transparan untuk penyintas bencana: karhutla, gempa bumi, tsunami, tanah longsor, dan banjir. Semua aliran dana dicatat di blockchain Ethereum (Sepolia), sehingga siapa pun, tanpa login dan tanpa wallet, bisa melacak:
 
 ```
-Donatur → Kampanye karhutla → Penerima terverifikasi → Bukti penyaluran → Konfirmasi penerima
+Donatur → Kampanye bencana → Penerima terverifikasi → Bukti penyaluran → Konfirmasi penerima
 ```
 
 Proyek kuliah **CTJ483 Pengembangan Aplikasi Blockchain**, Kelompok 4, Telkom University Kampus Jakarta.
@@ -94,7 +94,7 @@ Uji alur peran di E2E memakai wallet tiruan yang meneruskan transaksi ke node Ha
 ```powershell
 npm run deploy:sepolia   # tulis deployments/sepolia.json + frontend/config.js
 npm run verify:sepolia   # source code terbaca publik di Etherscan
-npm run seed:sepolia     # opsional: buat 3 kampanye karhutla
+npm run seed:sepolia     # opsional: buat 3 kampanye karhutla (kampanye bencana lain dibuat lewat Panel admin)
 ```
 
 Skrip deploy **menolak** chainId selain 31337 (lokal) dan 11155111 (Sepolia), jadi mainnet tidak mungkin terpakai. Skrip juga berhenti dengan pesan jelas bila `PRIVATE_KEY` kosong atau saldo 0.
@@ -102,6 +102,8 @@ Skrip deploy **menolak** chainId selain 31337 (lokal) dan 11155111 (Sepolia), ja
 Untuk berpindah config frontend tanpa deploy ulang: `node scripts/use-config.js sepolia` atau `node scripts/use-config.js localhost`.
 
 **Alamat contract Sepolia:** [`0xab3a08a1dcbfC17bF59a93C3Ee63955F30EEF0a3`](https://sepolia.etherscan.io/address/0xab3a08a1dcbfC17bF59a93C3Ee63955F30EEF0a3#code) (source code terverifikasi, blok 12273667).
+
+**Situs live:** https://jejakdana.vercel.app. **Semua link Etherscan** (contract, deploy, kampanye, penerima, donasi, penyaluran, konfirmasi, file bukti): [docs/BUKTI_ONCHAIN.md](docs/BUKTI_ONCHAIN.md).
 
 ## Hosting frontend
 

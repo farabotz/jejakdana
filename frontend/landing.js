@@ -2,7 +2,7 @@
 // Bila blockchain tidak bisa dihubungi, bagian ini jujur menampilkan keadaannya dan sisa halaman tetap terbaca.
 import { initChain, getConfig, addressUrl, provider, explainError } from "./chain.js";
 import { loadCampaigns, loadRecipients } from "./data.js";
-import { fmtEth, pct } from "./ui/components.js";
+import { fmtEth, pct, disasterOf, DISASTERS } from "./ui/components.js";
 
 const $ = (sel) => document.querySelector(sel);
 const setLive = (key, text) => {
@@ -15,6 +15,34 @@ const el = (tag, className, text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
+
+// Elemen muncul perlahan saat masuk layar. Hanya bila gerak tidak dikurangi; kalau observer gagal, tidak ada yang disembunyikan.
+const motionOk = !matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window;
+const revealer = motionOk
+  ? new IntersectionObserver(
+      (entries) => {
+        for (const en of entries) {
+          if (en.isIntersecting) {
+            en.target.classList.add("in");
+            revealer.unobserve(en.target);
+          }
+        }
+      },
+      { rootMargin: "0px 0px -8% 0px" }
+    )
+  : null;
+function reveal(selector, delayStep = 70) {
+  if (!revealer) return;
+  document.querySelectorAll(selector).forEach((node, i) => {
+    if (node.classList.contains("reveal")) return;
+    node.classList.add("reveal");
+    node.style.transitionDelay = `${Math.min(i, 5) * delayStep}ms`;
+    revealer.observe(node);
+  });
+}
+reveal(".lp-qa li");
+reveal(".lp-rule-list li", 50);
+reveal(".lp-limits-grid", 0);
 
 function renderFooter(cfg) {
   const box = $("#footer-contract");
@@ -32,6 +60,30 @@ function renderFooter(cfg) {
   }
 }
 
+function renderOnchain(cfg) {
+  const list = $("#onchain-links");
+  if (!list) return;
+  list.textContent = "";
+  const rows = [
+    ["Contract JejakDana", cfg.address, addressUrl(cfg.address)],
+    ["Source code terverifikasi", "tab Code di Etherscan", addressUrl(cfg.address) ? `${addressUrl(cfg.address)}#code` : null],
+    ["Transaksi deploy", cfg.deployTx, cfg.explorerUrl && cfg.deployTx ? `${cfg.explorerUrl}/tx/${cfg.deployTx}` : null],
+    ["Semua transaksi contract", "donasi, penyaluran, konfirmasi", addressUrl(cfg.address)],
+  ];
+  for (const [label, value, url] of rows) {
+    if (!url) continue;
+    const li = el("li");
+    const a = el("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.append(el("span", "lp-chain-label", label), el("span", "lp-chain-value mono", value));
+    li.append(a);
+    list.append(li);
+  }
+  if (!list.children.length) list.append(el("li", "hint", "Jaringan ini tidak punya block explorer."));
+}
+
 function renderCampaigns(campaigns) {
   const list = $("#campaign-list");
   list.textContent = "";
@@ -42,8 +94,10 @@ function renderCampaigns(campaigns) {
   for (const c of campaigns) {
     const row = el("article", "lp-campaign");
 
+    const dz = disasterOf(c.title);
+    row.dataset.dz = dz.key;
     const head = el("div");
-    head.append(el("h3", null, c.title), el("p", "lp-campaign-region", `${c.region}${c.open ? "" : " · donasi ditutup"}`));
+    head.append(el("span", `dz dz-${dz.key}`, dz.label), el("h3", null, c.title), el("p", "lp-campaign-region", `${c.region}${c.open ? "" : " · donasi ditutup"}`));
 
     const money = el("div", "lp-campaign-money");
     const nums = el("p", "lp-campaign-nums num");
@@ -68,6 +122,38 @@ function renderCampaigns(campaigns) {
     row.append(head, money, link);
     list.append(row);
   }
+  renderFilter(campaigns);
+}
+
+// Filter per jenis bencana: tombol dengan aria-pressed, hanya untuk jenis yang benar-benar ada di chain.
+function renderFilter(campaigns) {
+  const box = $("#campaign-filter");
+  if (!box) return;
+  box.textContent = "";
+  const counts = new Map();
+  for (const c of campaigns) {
+    const k = disasterOf(c.title).key;
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  const kinds = [{ key: "semua", label: "Semua" }, ...DISASTERS.filter((d) => counts.has(d.key))];
+  if (counts.has("lain")) kinds.push({ key: "lain", label: "Bencana lain" });
+  if (kinds.length <= 2) return;
+  const buttons = kinds.map((k) => {
+    const b = el("button", `lp-chip${k.key === "semua" ? "" : ` dz-${k.key}`}`);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(k.key === "semua"));
+    b.append(k.label, el("span", "lp-chip-n", String(k.key === "semua" ? campaigns.length : counts.get(k.key))));
+    b.addEventListener("click", () => {
+      buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      document.querySelectorAll("#campaign-list .lp-campaign").forEach((row) => {
+        row.hidden = k.key !== "semua" && row.dataset.dz !== k.key;
+      });
+      $("#campaign-filter-status").textContent =
+        k.key === "semua" ? `Menampilkan semua ${campaigns.length} kampanye.` : `Menampilkan ${counts.get(k.key)} kampanye ${k.label.toLowerCase()}.`;
+    });
+    return b;
+  });
+  box.append(...buttons);
 }
 
 async function main() {
@@ -82,6 +168,7 @@ async function main() {
   }
   initChain(CONFIG);
   renderFooter(CONFIG);
+  renderOnchain(CONFIG);
 
   try {
     const code = await provider().getCode(CONFIG.address);
@@ -95,6 +182,7 @@ async function main() {
     setLive("recipients", String(recipients.filter((r) => r.verified).length));
     status.textContent = `Dibaca langsung dari ${CONFIG.networkLabel}.`;
     renderCampaigns(campaigns);
+    reveal("#campaign-list .lp-campaign");
   } catch (err) {
     status.textContent = `Blockchain belum bisa dihubungi: ${explainError(err)}`;
     const list = $("#campaign-list");

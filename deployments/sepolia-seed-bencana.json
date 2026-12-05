@@ -1,0 +1,112 @@
+{
+  "ids": {
+    "gempa": 3,
+    "tsunami": 4,
+    "longsor": 5,
+    "banjir": 6
+  },
+  "recipients": {
+    "Posko Pengungsi Kelurahan Rangas": "0x091BD4c182039Fca4e4Ef0af43E51832aD8D6A77",
+    "Dapur Umum Relawan Pesisir Sumur": "0xA448FB665B8d1c41F4BD8B31842B8b90612E381f",
+    "Tim Relawan Tanggap Longsor Pandanarum": "0x3a48FDbBbe5AE89AF43ED932CEA1855486CB3978",
+    "Posko Banjir Desa Karanganyar": "0xd764c874eB9c8Cfb1D8528F62496ADD9dFa73106"
+  },
+  "txs": [
+    {
+      "id": "camp_gempa",
+      "label": "buat kampanye Gempa Bumi Sulawesi Barat 2026",
+      "hash": "0xddc6ad1dd51b18b135f2782b39f4fd9cce4758f333f18285a5a21b307563b211",
+      "block": 12276526
+    },
+    {
+      "id": "camp_tsunami",
+      "label": "buat kampanye Tsunami Pesisir Selatan Banten 2026",
+      "hash": "0xa620c90c619a334b9e34cab81ad863f1cbfc67feb70904f8f8afb5b77a98eed4",
+      "block": 12276527
+    },
+    {
+      "id": "camp_longsor",
+      "label": "buat kampanye Tanah Longsor Banjarnegara 2026",
+      "hash": "0x3dae9771fac21846718b785f028c69d0438c6bd1415d51900b44ced98f88da4f",
+      "block": 12276528
+    },
+    {
+      "id": "camp_banjir",
+      "label": "buat kampanye Banjir Demak 2026",
+      "hash": "0x9812511c0c52fb6b5e1bb18f382f08265a3d3490cc1d21acb0696e1eae7f1e50",
+      "block": 12276529
+    },
+    {
+      "id": "reg_gempa",
+      "label": "daftar penerima Posko Pengungsi Kelurahan Rangas",
+      "hash": "0x4b63e8fd009610de0d9df6b112c4b56090e0670ca905e3c76da61c77a46542ca",
+      "block": 12276530
+    },
+    {
+      "id": "reg_tsunami",
+      "label": "daftar penerima Dapur Umum Relawan Pesisir Sumur",
+      "hash": "0x6ae32d6b8236d9ad13be7e15e937efce85708c9d6091c46064e30f24a334a375",
+      "block": 12276531
+    },
+    {
+      "id": "reg_longsor",
+      "label": "daftar penerima Tim Relawan Tanggap Longsor Pandanarum",
+      "hash": "0x86d08576b8e31028a78467a8a1422ac27a19b7e573b83b05bf5c6d4c32950ce1",
+      "block": 12276532
+    },
+    {
+      "id": "reg_banjir",
+      "label": "daftar penerima Posko Banjir Desa Karanganyar",
+      "hash": "0xbdbfa5d5b1a1639f369ac96cb397523bfe8fc9a6ab7a467e75372777acfd06d0",
+      "block": 12276533
+    },
+    {
+      "id": "don_gempa",
+      "label": "donasi 0.0008 ETH ke Gempa Bumi Sulawesi Barat 2026",
+      "hash": "0x8f5753d554936e989656a2b2e0c3e9ee2c62fbca025d32d620c315170a1d6910",
+      "block": 12276534
+    },
+    {
+      "id": "don_tsunami",
+      "label": "donasi 0.0008 ETH ke Tsunami Pesisir Selatan Banten 2026",
+      "hash": "0xa8e77c8eac69e847f857f956fb24c538f67404ba12e5304cef08951a0e30f81c",
+      "block": 12276535
+    },
+    {
+      "id": "don_longsor",
+      "label": "donasi 0.0008 ETH ke Tanah Longsor Banjarnegara 2026",
+      "hash": "0xb1e08e491edcc9846a4e54721507d9484bc41d28dad1afbff2fb9238cfc5d823",
+      "block": 12276536
+    },
+    {
+      "id": "don_banjir",
+      "label": "donasi 0.0008 ETH ke Banjir Demak 2026",
+      "hash": "0xdc8da40a4ac0610e360cc50e44c8011abff913a112330f572088c2435e305064",
+      "block": 12276537
+    },
+    {
+      "id": "out_gempa",
+      "label": "penyaluran 0.0005 ETH ke Posko Pengungsi Kelurahan Rangas",
+      "hash": "0xffa4af28d6b94e79f44da99e62fb804a9c6c4c7d2bce268457e4da78ac6e58fb",
+      "block": 12276538
+    },
+    {
+      "id": "out_tsunami",
+      "label": "penyaluran 0.0005 ETH ke Dapur Umum Relawan Pesisir Sumur",
+      "hash": "0x04a409fbb5808ddab866b0495ab289eed9bfbf9ced0e99861d4e94b7f7f035db",
+      "block": 12276539
+    },
+    {
+      "id": "out_longsor",
+      "label": "penyaluran 0.0005 ETH ke Tim Relawan Tanggap Longsor Pandanarum",
+      "hash": "0x09a1fd8fd24e52c0f48dbfcb5051dc11a4c8a59106893b97072838b14eb2aa60",
+      "block": 12276540
+    },
+    {
+      "id": "out_banjir",
+      "label": "penyaluran 0.0005 ETH ke Posko Banjir Desa Karanganyar",
+      "hash": "0x2a688971593f65877b70d3654982ee34c8451753d3a6dbd05bc9c38ab99c46f3",
+      "block": 12276541
+    }
+  ]
+}
