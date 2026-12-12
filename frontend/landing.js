@@ -1,8 +1,9 @@
 // Halaman awal: membaca angka ringkasan dan daftar kampanye langsung dari contract (read-only, tanpa wallet).
 // Bila blockchain tidak bisa dihubungi, bagian ini jujur menampilkan keadaannya dan sisa halaman tetap terbaca.
 import { initChain, addressUrl, explainError } from "./chain.js";
-import { loadCampaigns, loadRecipients } from "./data.js";
-import { fmtEth, pct, disasterOf, DISASTERS } from "./ui/components.js";
+import { loadRecipients } from "./data.js";
+import { loadDirectory, snapshotNotice } from "./ui/directory.js";
+import { fmtEth, pct, disasterOf, DISASTERS, mount } from "./ui/components.js";
 
 const $ = (sel) => document.querySelector(sel);
 const setLive = (key, text) => {
@@ -84,7 +85,7 @@ function renderOnchain(cfg) {
   if (!list.children.length) list.append(el("li", "hint", "Jaringan ini tidak punya block explorer."));
 }
 
-function renderCampaigns(campaigns) {
+function renderCampaigns(campaigns, saved) {
   const list = $("#campaign-list");
   list.textContent = "";
   if (campaigns.length === 0) {
@@ -97,7 +98,7 @@ function renderCampaigns(campaigns) {
     const dz = disasterOf(c.title);
     row.dataset.dz = dz.key;
     const head = el("div");
-    head.append(el("span", `dz dz-${dz.key}`, dz.label), el("h3", null, c.title), el("p", "lp-campaign-region", `${c.region}${c.open ? "" : " · donasi ditutup"}`));
+    head.append(el("span", `dz dz-${dz.key}`, dz.label), el("h3", null, c.title), el("p", "lp-campaign-region", `${c.region}${saved || c.open ? "" : " · donasi ditutup"}`));
 
     const money = el("div", "lp-campaign-money");
     const nums = el("p", "lp-campaign-nums num");
@@ -119,7 +120,8 @@ function renderCampaigns(campaigns) {
     link.href = `app.html#/kampanye/${c.id}`;
     link.setAttribute("aria-label", `${link.textContent} · ${c.title}`);
 
-    row.append(head, money, link);
+    row.append(head, money);
+    if (!saved) row.append(link);
     list.append(row);
   }
   renderFilter(campaigns);
@@ -175,16 +177,27 @@ async function main() {
 async function readCampaigns(CONFIG) {
   const status = $("#live-status");
   status.textContent = "Membaca dari blockchain…";
+  const notice = $("#campaign-notice");
+  notice.replaceChildren();
+  $("#campaign-filter").replaceChildren();
+  $("#campaign-filter-status").textContent = "";
+  for (const key of ["donated", "disbursed", "campaigns", "recipients"]) setLive(key, "–");
   $("#campaign-list").textContent = "Memuat kampanye…";
   try {
-    const campaigns = await loadCampaigns();
+    const { campaigns, saved } = await loadDirectory();
+    renderCampaigns(campaigns, saved);
+    if (saved) {
+      status.textContent = "Sepolia belum terhubung. Daftar kampanye menampilkan data terakhir yang tersimpan.";
+      mount(notice, snapshotNotice(saved));
+      notice.querySelector("button").onclick = () => readCampaigns(CONFIG);
+      return;
+    }
     const donated = campaigns.reduce((a, c) => a + c.totalDonated, 0n);
     const disbursed = campaigns.reduce((a, c) => a + c.totalDisbursed, 0n);
     setLive("donated", fmtEth(donated));
     setLive("disbursed", fmtEth(disbursed));
     setLive("campaigns", String(campaigns.length));
     status.textContent = `Dibaca langsung dari ${CONFIG.networkLabel}.`;
-    renderCampaigns(campaigns);
     reveal("#campaign-list .lp-campaign");
     try {
       const recipients = await loadRecipients();

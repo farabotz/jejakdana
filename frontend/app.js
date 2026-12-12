@@ -85,12 +85,12 @@ async function render({ focus = true } = {}) {
   } catch (err) {
     if (!ctx.isCurrent()) return;
     console.error(err);
-    mount(page, html`<h1>Data tidak bisa dimuat</h1>${errorState("Gagal membaca data dari blockchain", explainError(err))}`);
+    mount(page, html`<h1>Data tidak bisa dimuat</h1>${errorState("Gagal membaca data dari blockchain", explainError(err))}
+      <p><a href="index.html#kampanye">Lihat kampanye di beranda</a></p>`);
   }
   if (!ctx.isCurrent()) return;
   if (ctx.params[1] === "donasi" && page.querySelector("#donate-amount")) {
-    page.querySelector(".donate-box").scrollIntoView({ block: "start" });
-    page.querySelector("#donate-amount").focus({ preventScroll: true });
+    campaign.focusDonation(page);
   } else if (focus) {
     const h1 = main.querySelector("h1");
     if (h1) {

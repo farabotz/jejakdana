@@ -1,12 +1,13 @@
 // Beranda: ringkasan dana, daftar kampanye bencana, dan penyaluran terbaru.
-import { loadCampaigns, loadCampaignDisbursements, loadRecipients } from "../data.js";
+import { loadCampaignDisbursements, loadRecipients } from "../data.js";
+import { loadDirectory, snapshotNotice } from "./directory.js";
 import { html, mount, fmtEth, pct, fmtDay, emptyState, campaignStatus, disasterTag, disasterOf, confirmBadge, disburseBar, roleLabel } from "./components.js";
 
 let query = "";
 let onlyOpen = false;
 
 export async function render(ctx) {
-  const campaigns = await loadCampaigns();
+  const { campaigns, saved } = await loadDirectory();
   if (!ctx.isCurrent()) return;
 
   const totalDonated = campaigns.reduce((a, c) => a + c.totalDonated, 0n);
@@ -20,6 +21,7 @@ export async function render(ctx) {
         <p>Simulasi donasi tanpa login lewat MetaMask. ETH uji tidak bernilai uang.</p>
       </header>
 
+      ${saved ? snapshotNotice(saved) : ""}
       <section class="ledger-strip" aria-label="Ringkasan dana semua kampanye">
         <div class="figure figure-in">
           <span class="figure-label">Donasi masuk</span>
@@ -30,14 +32,14 @@ export async function render(ctx) {
           <span class="figure-value num" data-testid="total-disbursed">${fmtEth(totalDisbursed)}</span>
           <span class="figure-note">${pct(totalDisbursed, totalDonated)}% dari donasi masuk</span>
         </div>
-        <div class="figure figure-small">
+        ${saved ? "" : html`<div class="figure figure-small">
           <span class="figure-label">Penerima terverifikasi</span>
           <span class="figure-value num" data-testid="verified-count">…</span>
         </div>
         <div class="figure figure-small">
           <span class="figure-label">Penyaluran dikonfirmasi</span>
           <span class="figure-value num" data-testid="confirmed-count">…</span>
-        </div>
+        </div>`}
       </section>
 
       <div class="home-grid">
@@ -46,26 +48,28 @@ export async function render(ctx) {
             ? emptyState("Belum ada kampanye", "Kampanye dibuat oleh admin lewat Panel admin. Setelah dibuat, kampanye langsung tampil di sini.")
             : html`<div class="campaign-search" role="search">
                 <input type="search" aria-label="Cari kampanye, bencana, atau wilayah" placeholder="Cari bencana atau wilayah" value="${query}">
-                <label><input type="checkbox" ${onlyOpen ? "checked" : ""}> Hanya yang masih dibuka</label>
+                ${saved ? "" : html`<label><input type="checkbox" ${onlyOpen ? "checked" : ""}> Hanya yang masih dibuka</label>`}
               </div>
               <div class="result-summary">
                 <span role="status" id="result-count"></span>
                 <button type="button" class="clear-search" hidden>Hapus filter</button>
               </div>
               <ul class="campaign-list">
-                ${campaigns.map((c) => campaignRow(c))}
+                ${campaigns.map((c) => campaignRow(c, saved))}
               </ul>`}
         </section>
 
-        <aside class="latest" aria-labelledby="latest-title">
+        ${saved ? html`<aside class="latest"><h2>Riwayat penyaluran</h2>
+          <p>Riwayat dan status kampanye akan muncul saat Sepolia terhubung kembali.</p>
+          <a href="index.html#kampanye">Lihat kategori bencana di beranda</a></aside>` : html`<aside class="latest" aria-labelledby="latest-title">
           <h2 id="latest-title">Penyaluran terbaru</h2>
           <div id="latest-data" role="status">Memuat penyaluran…</div>
-        </aside>
+        </aside>`}
       </div>
     `
   );
   if (campaigns.length) bindSearch(ctx.main, campaigns);
-  loadSummary(ctx, campaigns);
+  if (!saved) loadSummary(ctx, campaigns);
 }
 
 function bindSearch(root, campaigns) {
@@ -76,23 +80,23 @@ function bindSearch(root, campaigns) {
   const labels = campaigns.map((c) => [c.title, c.region, disasterOf(c.title).label].join(" ").toLowerCase());
   function filter() {
     query = search.value;
-    onlyOpen = open.checked;
+    if (open) onlyOpen = open.checked;
     const terms = query.toLowerCase().trim().split(/\s+/);
     let count = 0;
     rows.forEach((row, i) => {
-      row.hidden = (onlyOpen && !campaigns[i].open) || !terms.every((term) => labels[i].includes(term));
+      row.hidden = (open?.checked && !campaigns[i].open) || !terms.every((term) => labels[i].includes(term));
       if (!row.hidden) count++;
     });
-    clear.hidden = !query && !onlyOpen;
+    clear.hidden = !query && !open?.checked;
     root.querySelector("#result-count").textContent = count
       ? `${count} dari ${campaigns.length} kampanye`
       : "Tidak ada kampanye yang cocok. Coba wilayah lain atau hapus filter.";
   }
   search.addEventListener("input", filter);
-  open.addEventListener("change", filter);
+  open?.addEventListener("change", filter);
   clear.addEventListener("click", () => {
     search.value = "";
-    open.checked = false;
+    if (open) open.checked = false;
     filter();
     search.focus();
   });
@@ -140,14 +144,14 @@ async function loadSummary(ctx, campaigns) {
   }
 }
 
-function campaignRow(c) {
+function campaignRow(c, saved) {
   const available = c.totalDonated - c.totalDisbursed;
   return html`<li class="campaign-row" data-testid="campaign-row">
     <div class="campaign-head">
       ${disasterTag(c)}
-      <h3><a href="#/kampanye/${c.id}">${c.title}</a></h3>
+      <h3>${saved ? c.title : html`<a href="#/kampanye/${c.id}">${c.title}</a>`}</h3>
       <p class="muted">${c.region} · dibuat ${fmtDay(c.createdAt)}</p>
-      ${c.open ? "" : campaignStatus(c)}
+      ${saved || c.open ? "" : campaignStatus(c)}
     </div>
     <dl class="campaign-figs">
       <div><dt>Terkumpul</dt><dd class="num">${fmtEth(c.totalDonated)}</dd></div>
@@ -157,7 +161,7 @@ function campaignRow(c) {
     <div class="campaign-progress">
       ${disburseBar(c)}
       <span class="muted">${pct(c.totalDisbursed, c.totalDonated)}% tersalurkan · ${c.donorCount} donatur</span>
-      ${c.open ? html`<a class="btn btn-ember" href="#/kampanye/${c.id}/donasi" aria-label="Donasi ke ${c.title}">Donasi</a>`
+      ${saved ? "" : c.open ? html`<a class="btn btn-ember" href="#/kampanye/${c.id}/donasi" aria-label="Donasi ke ${c.title}">Donasi</a>`
         : html`<a class="btn btn-quiet" href="#/kampanye/${c.id}">Lihat rincian</a>`}
     </div>
   </li>`;

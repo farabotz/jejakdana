@@ -18,6 +18,9 @@ test.describe("mode publik tanpa MetaMask", () => {
     await page.getByRole("link", { name: c.title }).first().click();
     await expect(page).toHaveURL(/#\/kampanye\/0$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(c.title);
+    await page.getByRole("button", { name: "Donasi ke kampanye ini" }).click();
+    await expect(page.locator("#donate-amount")).toBeFocused();
+    await expect(page.locator("#donate-amount")).toBeInViewport();
     await expect(page.getByTestId("stat-donated")).toHaveText(eth(c.donated));
     await expect(page.getByTestId("stat-disbursed")).toHaveText(eth(c.disbursed));
     await expect(page.getByTestId("stat-available")).toHaveText(eth(c.available));
@@ -47,6 +50,7 @@ test.describe("mode publik tanpa MetaMask", () => {
     await page.goto("/app.html#/kampanye/2");
     await expect(page.getByText("Donasi ditutup")).toBeVisible();
     await expect(page.locator("#donate-form")).toHaveCount(0);
+    await expect(page.locator("[data-jump-donate]")).toHaveCount(0);
     await expect(page.getByText("tetap disalurkan ke penerima terverifikasi")).toBeVisible();
   });
 

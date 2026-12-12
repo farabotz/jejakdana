@@ -76,7 +76,10 @@ export async function render(ctx) {
         ${disasterTag(campaign)}
         <h1>${campaign.title}</h1>
         <p class="muted">${campaign.region} · dibuat ${fmtDay(campaign.createdAt)} · pengelola ${addr(campaign.manager)}</p>
-        ${campaignStatus(campaign)}
+        <div class="campaign-actions">
+          ${campaignStatus(campaign)}
+          ${campaign.open ? html`<button type="button" class="btn btn-ember" data-jump-donate aria-controls="donate-form">Donasi ke kampanye ini</button>` : ""}
+        </div>
       </header>
 
       ${meta?.description
@@ -141,12 +144,18 @@ export async function render(ctx) {
   );
 
   bindDonate(ctx, campaign);
+  ctx.main.querySelector("[data-jump-donate]")?.addEventListener("click", () => focusDonation(ctx.main));
   renderGallery(ctx.main.querySelector("#photo-gallery"), campaign.id, ctx.isCurrent);
   bindVerify(ctx, disbursements);
   fillTxLinks(ctx, id, donations, disbursements);
 }
 
 // ------------------------------------------------------------------
+
+export function focusDonation(root) {
+  root.querySelector(".donate-box").scrollIntoView({ block: "start" });
+  root.querySelector("#donate-amount").focus({ preventScroll: true });
+}
 
 function donateForm(campaign) {
   return html`<form class="form" id="donate-form" novalidate>

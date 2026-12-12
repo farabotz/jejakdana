@@ -30,7 +30,8 @@ test.describe("halaman awal", () => {
     await expect(page.locator("#campaign-list .lp-campaign")).toHaveCount(expected.campaignCount);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
-    await expect(page.getByRole("link", { name: "Buka aplikasi" }).first()).toBeVisible();
+    await page.getByRole("link", { name: "Cari kampanye" }).click();
+    await expect(page.locator("#kampanye-judul")).toBeInViewport();
   });
 
   test("keyboard: skip link melompat ke konten", async ({ page }) => {

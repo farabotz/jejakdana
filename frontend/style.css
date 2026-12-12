@@ -440,6 +440,25 @@ button:disabled {
 
 /* Beranda ---------------------------------------------------------- */
 
+.snapshot-notice, .campaign-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.snapshot-notice {
+  justify-content: space-between;
+  padding: 16px;
+  margin: 16px 0;
+  background: var(--ember-soft);
+  color: var(--ink);
+}
+.snapshot-notice > div {
+  flex: 1 1 28rem;
+}
+.campaign-actions {
+  margin: 14px 0;
+}
 .directory-head {
   padding-top: 24px;
   display: flex;

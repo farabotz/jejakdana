@@ -29,7 +29,7 @@ class SepoliaReader extends ethers.JsonRpcProvider {
       const check = !this.checked.has(url);
       const requests = check ? [...batch, { jsonrpc: "2.0", id: 0, method: "eth_chainId", params: [] }] : batch;
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4000);
+      const timer = setTimeout(() => controller.abort(), 3000);
       try {
         const response = await fetch(url, {
           method: "POST", headers: { "Content-Type": "application/json" },
