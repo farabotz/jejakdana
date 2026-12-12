@@ -29,7 +29,7 @@ import { getSession } from "./session.js";
 
 const routes = [
   { re: /^\/$/, page: home, nav: "/" },
-  { re: /^\/kampanye\/(\d+)$/, page: campaign, nav: "/" },
+  { re: /^\/kampanye\/(\d+)(?:\/(donasi))?$/, page: campaign, nav: "/" },
   { re: /^\/penerima$/, page: recipients, nav: "/penerima" },
   { re: /^\/lacak(?:\/(0x[0-9a-fA-F]{40}))?$/, page: track, nav: "/lacak" },
   { re: /^\/tentang$/, page: about, nav: "/tentang" },
@@ -87,7 +87,11 @@ async function render({ focus = true } = {}) {
     console.error(err);
     mount(page, html`<h1>Data tidak bisa dimuat</h1>${errorState("Gagal membaca data dari blockchain", explainError(err))}`);
   }
-  if (focus && ctx.isCurrent()) {
+  if (!ctx.isCurrent()) return;
+  if (ctx.params[1] === "donasi" && page.querySelector("#donate-amount")) {
+    page.querySelector(".donate-box").scrollIntoView({ block: "start" });
+    page.querySelector("#donate-amount").focus({ preventScroll: true });
+  } else if (focus) {
     const h1 = main.querySelector("h1");
     if (h1) {
       h1.setAttribute("tabindex", "-1");
@@ -221,7 +225,8 @@ onWalletChange(async (w) => {
     state.roles = null;
   }
   renderRoleNav();
-  if (state.booted) render({ focus: false });
+  // Koneksi pertama dari formulir donasi tidak boleh menghapus isian atau status transaksi.
+  if (state.booted && !main.querySelector("#donate-form")) render({ focus: false });
 });
 
 /** Dipanggil halaman setelah transaksi yang bisa mengubah peran (misalnya admin mendaftarkan penerima). */
@@ -275,8 +280,8 @@ async function boot() {
   renderFooter();
 
   try {
-    const code = await provider().getCode(CONFIG.address);
-    if (code === "0x") {
+    // Di Sepolia setiap halaman memuat data sendiri. Login dan panduan tetap bisa dibuka saat RPC sibuk.
+    if (CONFIG.chainId !== 11155111 && await provider().getCode(CONFIG.address) === "0x") {
       mount(
         main,
         errorState(

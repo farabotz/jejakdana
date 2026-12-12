@@ -50,12 +50,16 @@ export function mount(el, tpl) {
 // ------------------------------------------------------------------
 
 /** Format wei -> "1,25 ETH" (koma desimal Indonesia), dipotong ke `maxDecimals` tanpa float. */
-export function fmtEth(wei, { maxDecimals = 4, unit = true } = {}) {
+export function fmtEth(wei, { maxDecimals = 6, unit = true } = {}) {
   const [int, fracRaw = ""] = ethers.formatEther(wei ?? 0n).split(".");
   const fracFull = fracRaw.replace(/0+$/, "");
   const frac = fracFull.slice(0, maxDecimals).replace(/0+$/, "");
   const truncated = frac.length < fracFull.length;
   const intFmt = int.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  if (truncated && int === "0" && !frac && maxDecimals > 0) {
+    const limit = "0," + "0".repeat(maxDecimals - 1) + "1";
+    return unit ? `< ${limit} ETH` : `< ${limit}`;
+  }
   const text = `${truncated ? "≈ " : ""}${intFmt}${frac ? "," + frac : ""}`;
   return unit ? `${text} ETH` : text;
 }

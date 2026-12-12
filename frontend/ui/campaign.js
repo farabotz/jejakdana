@@ -1,7 +1,7 @@
 // Detail kampanye: statistik, diagram aliran, form donasi, timeline penyaluran, verifikasi bukti, tabel donasi.
 import { ethers } from "ethers";
 import { renderGallery } from "./photos.js";
-import { sendTx, explainError, getConfig } from "../chain.js";
+import { sendTx, explainError } from "../chain.js";
 import {
   loadCampaign,
   loadDonations,
@@ -113,14 +113,14 @@ export async function render(ctx) {
         </section>
 
         <section class="donate-box" aria-labelledby="donate-heading">
-          <h2 id="donate-heading">Donasi ke kampanye ini</h2>
-          ${campaign.open ? donateForm() : html`<p>Kampanye ini sudah tidak menerima donasi baru. Sisa dana
+          <h2 id="donate-heading">Donasi</h2>
+          ${campaign.open ? donateForm(campaign) : html`<p>Kampanye ini sudah tidak menerima donasi baru. Sisa dana
               <strong class="num">${fmtEth(available)}</strong> tetap disalurkan ke penerima terverifikasi.</p>`}
         </section>
       </div>
 
       <section aria-labelledby="timeline-heading">
-        <h2 id="timeline-heading">Timeline penyaluran</h2>
+        <h2 id="timeline-heading">Riwayat penyaluran</h2>
         ${disbursements.length === 0
           ? emptyState(
               "Belum ada penyaluran dari kampanye ini",
@@ -148,20 +148,24 @@ export async function render(ctx) {
 
 // ------------------------------------------------------------------
 
-function donateForm() {
+function donateForm(campaign) {
   return html`<form class="form" id="donate-form" novalidate>
+    <p class="donate-target"><strong>${campaign.title}</strong><br>Tanpa login. Gunakan ETH uji yang tidak bernilai uang.</p>
     <div class="field">
       <label for="donate-amount">Nominal (ETH)</label>
-      <input id="donate-amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="contoh: 0,05" required>
+      <input id="donate-amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="Contoh 0,001" required>
+      <div class="quick-amounts" role="group" aria-label="Pilih nominal dalam ETH">
+        ${["0,0001", "0,0005", "0,001"].map((v) => html`<button type="button" data-amount="${v}" aria-pressed="false">${v}</button>`)}
+      </div>
     </div>
     <div class="field">
       <label for="donate-message">Pesan untuk penyintas (opsional)</label>
       <textarea id="donate-message" name="message" rows="3" aria-describedby="donate-message-count"></textarea>
       <span class="hint" id="donate-message-count">0 / ${MAX_MESSAGE_BYTES} byte</span>
     </div>
+    <p class="hint">Pesan akan tersimpan permanen dan bisa dibaca siapa pun. Hindari data pribadi.</p>
     <button class="btn btn-ember" type="submit">Kirim donasi lewat MetaMask</button>
     <p class="form-status" aria-live="polite"></p>
-    <p class="hint">Pesan tersimpan permanen dan publik di blockchain. ${getConfig().chainId === 11155111 ? "Pakai ETH uji Sepolia." : ""}</p>
   </form>`;
 }
 
@@ -178,7 +182,14 @@ function bindDonate(ctx, campaign) {
   const msg = form.querySelector("#donate-message");
   const count = form.querySelector("#donate-message-count");
   const status = form.querySelector(".form-status");
-  const btn = form.querySelector("button[type=submit]");
+  const choices = form.querySelectorAll("[data-amount]");
+  form.amount.addEventListener("input", () => {
+    for (const b of choices) b.setAttribute("aria-pressed", String(form.amount.value.replace(".", ",") === b.dataset.amount));
+  });
+  for (const b of choices) b.onclick = () => {
+    form.amount.value = b.dataset.amount;
+    form.amount.dispatchEvent(new Event("input"));
+  };
 
   msg.addEventListener("input", () => {
     const n = byteLength(msg.value);
@@ -202,21 +213,23 @@ function bindDonate(ctx, campaign) {
       msg.focus();
       return;
     }
-    btn.disabled = true;
+    const message = msg.value;
+    for (const el of form.elements) el.disabled = true;
+    status.textContent = "Menunggu MetaMask…";
     try {
-      await sendTx((c) => c.donate(campaign.id, msg.value, { value: amount }), {
+      await sendTx((c) => c.donate(campaign.id, message, { value: amount }), {
         onStage: (stage) => {
           status.textContent =
             stage === "wallet" ? "Konfirmasi transaksi di MetaMask…" : stage === "pending" ? "Transaksi terkirim, menunggu masuk blok…" : "Donasi tercatat.";
         },
       });
       toast(`Terima kasih. Donasi ${fmtEth(amount)} tercatat di blockchain.`, "ok");
-      ctx.rerender();
+      if (ctx.isCurrent()) ctx.rerender();
     } catch (err) {
       status.textContent = explainError(err);
       status.classList.add("err");
     } finally {
-      btn.disabled = false;
+      for (const el of form.elements) el.disabled = false;
     }
   });
 }
@@ -333,7 +346,7 @@ function donationsTable(donations) {
 async function fillTxLinks(ctx, campaignId, donations, disbursements) {
   const set = (key, hash, text) => {
     const el = ctx.main.querySelector(`[data-tx="${key}"]`);
-    if (el) mount(el, hash ? txLink(hash, text) : html`<span class="muted">tx tidak ditemukan</span>`);
+    if (el) mount(el, hash ? txLink(hash, text) : html`<span class="muted">Tautan transaksi belum tersedia</span>`);
   };
   try {
     const dis = await disbursementTxHashes(disbursements);

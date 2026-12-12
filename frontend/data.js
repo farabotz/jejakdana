@@ -4,6 +4,7 @@
 import { ethers } from "ethers";
 import { reader, provider, contractInterface, getConfig } from "./chain.js";
 import { safeUrl } from "./ui/components.js";
+import { archivedTx } from "./sepolia-history.js";
 
 const plain = (r) => (r && typeof r.toObject === "function" ? r.toObject() : r);
 
@@ -122,7 +123,12 @@ const topicFor = (name) => contractInterface().getEvent(name).topicHash;
 const uintTopic = (v) => ethers.zeroPadValue(ethers.toBeHex(v), 32);
 
 async function logsAt(block, topics) {
-  return provider().getLogs({ address: getConfig().address, fromBlock: Number(block), toBlock: Number(block), topics });
+  try {
+    return await provider().getLogs({ address: getConfig().address, fromBlock: Number(block), toBlock: Number(block), topics });
+  } catch {
+    // Satu blok yang tidak tersedia tidak boleh menghilangkan tautan blok lain.
+    return [];
+  }
 }
 
 /** Mengembalikan Map index donasi -> hash tx. */
@@ -139,6 +145,11 @@ export async function donationTxHashes(campaignId, donations) {
     }
   }
   await pMap([...byBlock.entries()], 4, async ([block, items]) => {
+    const archived = items.length === 1 && archivedTx(getConfig(), block, `don:${campaignId}`);
+    if (archived) {
+      result.set(items[0].index, archived);
+      return;
+    }
     const logs = await logsAt(block, [topicFor("DonationReceived"), uintTopic(campaignId)]);
     logs.sort((a, b) => a.index - b.index);
     // Urutan donasi di array = urutan eksekusi di blok, jadi dipasangkan berurutan.
@@ -160,6 +171,8 @@ export async function disbursementTxHashes(disbursements) {
   await pMap(disbursements, 4, async (d) => {
     const key = `dis:${d.id}`;
     const cached = txCache.get(key) || {};
+    cached.disburseTx ||= archivedTx(getConfig(), d.blockNumber, key);
+    if (d.confirmed) cached.confirmTx ||= archivedTx(getConfig(), d.confirmedBlock, `conf:${d.id}`);
     if (!cached.disburseTx) {
       const logs = await logsAt(d.blockNumber, [topicFor("FundsDisbursed"), uintTopic(d.id)]);
       cached.disburseTx = logs[0]?.transactionHash;
@@ -184,9 +197,10 @@ const metaCache = new Map();
 export async function loadMetadata(campaign) {
   const url = safeUrl(campaign.metadataURI);
   if (!url) return null;
-  if (metaCache.has(url)) return metaCache.get(url);
+  const key = url + "|" + campaign.metadataHash;
+  if (metaCache.has(key)) return metaCache.get(key);
   try {
-    const res = await fetch(url, { cache: "no-store" });
+    const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(5000) });
     if (!res.ok) return null;
     const bytes = new Uint8Array(await res.arrayBuffer());
     const hash = ethers.keccak256(bytes);
@@ -203,7 +217,7 @@ export async function loadMetadata(campaign) {
       needs: Array.isArray(json?.needs) ? json.needs.filter((n) => typeof n === "string") : [],
       hashStatus: hasHash ? (hash === campaign.metadataHash ? "match" : "mismatch") : "none",
     };
-    metaCache.set(url, meta);
+    if (meta.hashStatus === "match") metaCache.set(key, meta);
     return meta;
   } catch {
     return null;

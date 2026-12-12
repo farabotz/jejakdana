@@ -1,6 +1,6 @@
 // Halaman awal: membaca angka ringkasan dan daftar kampanye langsung dari contract (read-only, tanpa wallet).
 // Bila blockchain tidak bisa dihubungi, bagian ini jujur menampilkan keadaannya dan sisa halaman tetap terbaca.
-import { initChain, getConfig, addressUrl, provider, explainError } from "./chain.js";
+import { initChain, addressUrl, explainError } from "./chain.js";
 import { loadCampaigns, loadRecipients } from "./data.js";
 import { fmtEth, pct, disasterOf, DISASTERS } from "./ui/components.js";
 
@@ -115,9 +115,9 @@ function renderCampaigns(campaigns) {
     bar.append(fill);
     money.append(nums, bar);
 
-    const link = el("a", "btn btn-quiet", "Buka kampanye");
+    const link = el("a", "btn btn-quiet", c.open ? "Lihat dan donasi" : "Lihat rincian");
     link.href = `app.html#/kampanye/${c.id}`;
-    link.setAttribute("aria-label", `Buka kampanye ${c.title}`);
+    link.setAttribute("aria-label", `${link.textContent} · ${c.title}`);
 
     row.append(head, money, link);
     list.append(row);
@@ -169,28 +169,38 @@ async function main() {
   initChain(CONFIG);
   renderFooter(CONFIG);
   renderOnchain(CONFIG);
+  await readCampaigns(CONFIG);
+}
 
+async function readCampaigns(CONFIG) {
+  const status = $("#live-status");
+  status.textContent = "Membaca dari blockchain…";
+  $("#campaign-list").textContent = "Memuat kampanye…";
   try {
-    const code = await provider().getCode(CONFIG.address);
-    if (code === "0x") throw new Error(`Tidak ada contract di ${CONFIG.address} pada ${CONFIG.networkLabel}.`);
-    const [campaigns, recipients] = await Promise.all([loadCampaigns(), loadRecipients()]);
+    const campaigns = await loadCampaigns();
     const donated = campaigns.reduce((a, c) => a + c.totalDonated, 0n);
     const disbursed = campaigns.reduce((a, c) => a + c.totalDisbursed, 0n);
     setLive("donated", fmtEth(donated));
     setLive("disbursed", fmtEth(disbursed));
     setLive("campaigns", String(campaigns.length));
-    setLive("recipients", String(recipients.filter((r) => r.verified).length));
     status.textContent = `Dibaca langsung dari ${CONFIG.networkLabel}.`;
     renderCampaigns(campaigns);
     reveal("#campaign-list .lp-campaign");
+    try {
+      const recipients = await loadRecipients();
+      setLive("recipients", String(recipients.filter((r) => r.verified).length));
+    } catch {
+      status.textContent = "Data kampanye sudah terbaca. Jumlah penerima belum tersedia.";
+    }
   } catch (err) {
     status.textContent = `Blockchain belum bisa dihubungi: ${explainError(err)}`;
     const list = $("#campaign-list");
     list.textContent = "";
     const p = el("p", "lp-empty", "Daftar kampanye belum bisa dimuat. ");
-    const a = el("a", null, "Coba buka aplikasinya langsung");
-    a.href = "app.html#/";
-    p.append(a, ".");
+    const retry = el("button", "btn btn-quiet", "Coba lagi");
+    retry.type = "button";
+    retry.onclick = () => readCampaigns(CONFIG);
+    p.append(retry);
     list.append(p);
   }
 }

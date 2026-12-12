@@ -9,10 +9,60 @@ let iface = null;
 const wallet = { browserProvider: null, signer: null, account: null, chainId: null };
 const listeners = new Set();
 
+// Hanya untuk pembacaan publik. Penandatanganan dan pengiriman tetap melalui wallet.
+class SepoliaReader extends ethers.JsonRpcProvider {
+  constructor(cfg) {
+    super(cfg.rpcUrl, cfg.chainId, { staticNetwork: true, batchMaxCount: 8 });
+    this.urls = [...new Set(["https://ethereum-sepolia-rpc.publicnode.com", "https://1rpc.io/sepolia", cfg.rpcUrl])];
+    this.preferred = 0;
+    this.archive = this.urls.indexOf(cfg.rpcUrl);
+    this.checked = new Set();
+  }
+
+  async _send(payload) {
+    const batch = Array.isArray(payload) ? payload : [payload];
+    const lookup = batch.some((r) => r.method === "eth_getLogs");
+    const start = lookup ? this.archive : this.preferred;
+    for (let i = 0; i < this.urls.length; i++) {
+      const index = (start + i) % this.urls.length;
+      const url = this.urls[index];
+      const check = !this.checked.has(url);
+      const requests = check ? [...batch, { jsonrpc: "2.0", id: 0, method: "eth_chainId", params: [] }] : batch;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      try {
+        const response = await fetch(url, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(requests), signal: controller.signal,
+        });
+        if (!response.ok) continue;
+        const replies = await response.json();
+        const byId = new Map(replies.map((r) => [r.id, r]));
+        if (check && byId.get(0)?.result !== "0xaa36a7") continue;
+        const results = batch.map((r) => byId.get(r.id));
+        if (results.some((r) => !r || (!("result" in r) && !r.error) ||
+          [429, 4444, -32005, -32016, -32029, -32603].includes(r.error?.code) ||
+          /rate limit|too many requests|pruned history/i.test(r.error?.message))) continue;
+        this.checked.add(url);
+        if (lookup) this.archive = index;
+        else this.preferred = index;
+        return results;
+      } catch {
+        // Koneksi putus, waktu habis, atau respons tidak lengkap. Coba pembaca berikutnya.
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    throw new UserFacingError("Sepolia belum merespons. Periksa koneksi atau coba lagi sebentar lagi.");
+  }
+}
+
 export function initChain(cfg) {
   config = cfg;
   iface = new ethers.Interface(cfg.abi);
-  readProvider = new ethers.JsonRpcProvider(cfg.rpcUrl, cfg.chainId, { staticNetwork: true, batchMaxCount: 20 });
+  readProvider = cfg.chainId === 11155111
+    ? new SepoliaReader(cfg)
+    : new ethers.JsonRpcProvider(cfg.rpcUrl, cfg.chainId, { staticNetwork: true, batchMaxCount: 20 });
   readContract = new ethers.Contract(cfg.address, cfg.abi, readProvider);
   attachWalletEvents();
 }
@@ -145,7 +195,12 @@ export async function sendTx(send, { onStage } = {}) {
   if (!receipt || receipt.status !== 1) throw new UserFacingError("Transaksi gagal di jaringan.");
   // Tunggu RPC baca melihat blok yang sama, agar data yang dimuat ulang sudah terbaru.
   for (let i = 0; i < 10; i++) {
-    if ((await readProvider.getBlockNumber()) >= receipt.blockNumber) break;
+    // Receipt sudah sukses. Gangguan RPC baca tidak boleh mendorong donatur mengirim ulang.
+    try {
+      if ((await readProvider.getBlockNumber()) >= receipt.blockNumber) break;
+    } catch {
+      break;
+    }
     await new Promise((r) => setTimeout(r, 800));
   }
   onStage?.("done", { hash: tx.hash, receipt });

@@ -857,12 +857,15 @@ html.is-scrolly .lp-beat-0.is-active ~ .lp-scroll-hint {
     font-size: clamp(2.3rem, 12vw, 3.6rem);
     margin-bottom: 14px;
   }
-  html.is-scrolly .lp-lede {
+  html.is-scrolly .lp-beat-0 .lp-lede {
     font-size: 1.02rem;
     margin-bottom: 16px;
   }
   html.is-scrolly .lp-note {
-    display: none;
+    font-size: .85rem;
+    line-height: 1.4;
+    margin: 12px 0 0;
+    color: #f2f3ef;
   }
   .lp-scrim {
     background: linear-gradient(0deg, rgba(10, 11, 9, 0.9) 0%, rgba(10, 11, 9, 0.62) 46%, rgba(10, 11, 9, 0.1) 100%);
@@ -896,6 +899,18 @@ html.is-scrolly .lp-beat-0.is-active ~ .lp-scroll-hint {
     grid-row: auto;
     font-size: 4rem;
     margin-bottom: 8px;
+  }
+}
+
+@media (max-height: 620px) {
+  html.is-scrolly .lp-beat-0 h1 {
+    font-size: clamp(1.55rem, 5.5vh, 2.1rem);
+    margin-bottom: 8px;
+  }
+  html.is-scrolly .lp-beat-0 .lp-lede {
+    font-size: .94rem;
+    line-height: 1.35;
+    margin-bottom: 12px;
   }
 }
 
