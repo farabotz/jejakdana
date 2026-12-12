@@ -243,6 +243,15 @@ html.is-scrolly .lp-trace li {
   border: 1px solid #44473f;
   border-radius: var(--r-panel);
 }
+/* Satu-satunya kaca di halaman: kartu langkah dana, supaya adegan 3D di belakangnya tetap terbaca samar. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html.is-scrolly:not(.soft-gl) .lp-trace li {
+    background: rgba(12, 13, 11, 0.58);
+    border-color: rgba(244, 239, 230, 0.16);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+  }
+}
 html.is-scrolly .lp-trace li::before,
 html.is-scrolly .lp-trace li::after {
   display: none;
@@ -295,12 +304,11 @@ html.is-scrolly.zone-on .lp-zone {
   margin: 0;
   padding: 10px 14px 12px;
   background: rgba(10, 11, 9, 0.72);
-  border-left: 4px solid var(--signal);
 }
 .lp-zone-label {
   font-family: var(--mono);
   font-size: 0.78rem;
-  color: var(--on-dark-2);
+  color: var(--signal);
 }
 .lp-zone-name {
   font-family: var(--display);
